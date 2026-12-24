@@ -6,18 +6,36 @@ rules_version = '2';
 //
 // This security rules file assumes the following data structures:
 //
+// Collection: admins
+// Document ID: Firebase Auth UID ({adminId})
+// Purpose: Server/console-managed allowlist of portal administrators.
+//   Clients may only read their own document to check admin status.
+//   All client writes and list operations are denied.
+//
 // Collection: users
 // Document ID: Firebase Auth UID ({userId})
 // Fields:
-//   - uid: string (required, immutable) - Must equal userId and request.auth.uid
+//   - uid: string (required, immutable) - Must equal userId (and request.auth.uid on owner create)
 //   - name: string (required, 1..120 chars) - User's display name
-//   - email: string (required, immutable, 3..254 chars) - Valid email; must match request.auth.token.email when present
-//   - role: string (required) - Enum: 'Orator / Competitor', 'Speech Coach', 'Tournament Judge'
-//   - authProvider: string (required) - Enum: 'password', 'google'
+//   - email: string (required, immutable, 3..254 chars) - Valid email; must match request.auth.token.email on create when present
+//   - role: string (required) - Enum: 'Orator / Competitor', 'Speech Coach', 'Tournament Judge' (profile label, not an authorization role)
+//   - authProvider: string (required, immutable) - Enum: 'password', 'google'
+//   - status: string (optional, default 'active') - Enum: 'active', 'disabled' (only admins may modify)
 //   - createdAt: timestamp (required, immutable) - Document creation timestamp
 //   - updatedAt: timestamp (optional) - Last profile update timestamp
 //
-// No other collections exist. All other paths are denied by default.
+// Collection: activities
+// Document ID: Auto-generated or client-assigned ({activityId})
+// Purpose: Append-only audit/activity log readable only by administrators.
+// Fields:
+//   - uid: string (required, 1..128 chars) - Acting user's UID (must match request.auth.uid for non-admins)
+//   - userEmail: string (required, 0..254 chars) - User email snapshot
+//   - userName: string (required, 0..120 chars) - User display name snapshot
+//   - action: string (required, 1..80 chars) - Action identifier/label
+//   - details: string (required, 0..300 chars) - Human-readable action details
+//   - createdAt: timestamp (required) - Activity timestamp
+//
+// All other paths are denied by default.
 //
 // ===============================================================
 
@@ -38,6 +56,14 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    // Check if the authenticated user is a portal administrator
+    // Checks trusted custom claim first to avoid an unnecessary document read
+    function isAdmin() {
+      return isAuthenticated() &&
+             (('admin' in request.auth.token && request.auth.token.admin == true) ||
+              exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
     // Verify required fields exist on the resulting document
     function hasRequiredFields(fields) {
       return request.resource.data.keys().hasAll(fields);
@@ -48,16 +74,21 @@ service cloud.firestore {
       return request.resource.data.keys().hasOnly(fields);
     }
 
-    // Verify immutable fields are not modified on update
-    function areImmutableFieldsUnchanged(fields) {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    // Verify only the specified fields changed on update
+    function onlyAffectedFields(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // Validate string type and length bounds
+    function isValidString(val, minLen, maxLen) {
+      return val is string &&
+        val.size() >= minLen &&
+        val.size() <= maxLen;
     }
 
     // Validate email format and length bounds
     function isValidEmail(email) {
-      return email is string &&
-        email.size() >= 3 &&
-        email.size() <= 254 &&
+      return isValidString(email, 3, 254) &&
         email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
     }
 
@@ -68,7 +99,7 @@ service cloud.firestore {
         email.lower() == request.auth.token.email.lower();
     }
 
-    // Validate allowed Smart Speech Agent user roles
+    // Validate allowed Smart Speech Agent user profile roles
     function isValidRole(role) {
       return role is string &&
         role in ['Orator / Competitor', 'Speech Coach', 'Tournament Judge'];
@@ -78,6 +109,12 @@ service cloud.firestore {
     function isValidAuthProvider(provider) {
       return provider is string &&
         provider in ['password', 'google'];
+    }
+
+    // Validate allowed account status values
+    function isValidStatus(status) {
+      return status is string &&
+        status in ['active', 'disabled'];
     }
 
     // ===============================================================
@@ -91,6 +128,7 @@ service cloud.firestore {
                'email',
                'role',
                'authProvider',
+               'status',
                'createdAt',
                'updatedAt'
              ]) &&
@@ -104,41 +142,95 @@ service cloud.firestore {
              ]) &&
              data.uid is string &&
              data.uid == userId &&
-             data.uid == request.auth.uid &&
-             data.name is string &&
-             data.name.size() >= 1 &&
-             data.name.size() <= 120 &&
+             isValidString(data.name, 1, 120) &&
              isValidEmail(data.email) &&
-             isEmailMatchingToken(data.email) &&
              isValidRole(data.role) &&
              isValidAuthProvider(data.authProvider) &&
+             (!('status' in data) || isValidStatus(data.status)) &&
              data.createdAt is timestamp &&
              (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidActivity(data) {
+      return hasOnlyAllowedFields([
+               'uid',
+               'userEmail',
+               'userName',
+               'action',
+               'details',
+               'createdAt'
+             ]) &&
+             hasRequiredFields([
+               'uid',
+               'userEmail',
+               'userName',
+               'action',
+               'details',
+               'createdAt'
+             ]) &&
+             isValidString(data.uid, 1, 128) &&
+             isValidString(data.userEmail, 0, 254) &&
+             isValidString(data.userName, 0, 120) &&
+             isValidString(data.action, 1, 80) &&
+             isValidString(data.details, 0, 300) &&
+             data.createdAt is timestamp;
     }
 
     // ===============================================================
     // Collection Rules
     // ===============================================================
 
+    match /admins/{adminId} {
+      // Signed-in users may only check their own admin document
+      allow get: if isOwner(adminId);
+
+      // Admins are provisioned exclusively via Firebase Console or Admin SDK
+      allow list, create, update, delete: if false;
+    }
+
     match /users/{userId} {
-      // Only the owning authenticated user can read their own profile
-      allow get: if isOwner(userId);
+      // Users can read their own profile; admins can read any profile
+      allow get: if isOwner(userId) || isAdmin();
 
-      // Disallow listing /users to prevent user enumeration and PII leaks
-      allow list: if false;
+      // Only admins can enumerate users (protects PII from regular users)
+      allow list: if isAdmin();
 
-      // Only the owning authenticated user can create a valid profile document
+      // Only the owning authenticated user can create their profile document;
+      // status, if supplied on create, must be 'active'
       allow create: if isOwner(userId) &&
-                       isValidUser(request.resource.data, userId);
-
-      // Only the owning authenticated user can update their profile while keeping
-      // the full schema valid and protecting immutable identity/audit fields
-      allow update: if isOwner(userId) &&
                        isValidUser(request.resource.data, userId) &&
-                       areImmutableFieldsUnchanged(['uid', 'email', 'createdAt']);
+                       request.resource.data.uid == request.auth.uid &&
+                       isEmailMatchingToken(request.resource.data.email) &&
+                       (!('status' in request.resource.data) ||
+                        request.resource.data.status == 'active');
 
-      // Deny client-side deletion of user documents
-      allow delete: if false;
+      // Both owner and admin updates must pass full schema validation.
+      // Owners may update only name, role, updatedAt (cannot alter status or immutable fields).
+      // Admins may update name, role, status, updatedAt (immutable fields remain protected).
+      allow update: if isValidUser(request.resource.data, userId) &&
+                       (
+                         (isOwner(userId) &&
+                          onlyAffectedFields(['name', 'role', 'updatedAt'])) ||
+                         (isAdmin() &&
+                          onlyAffectedFields(['name', 'role', 'status', 'updatedAt']))
+                       );
+
+      // Only admins can delete user documents
+      allow delete: if isAdmin();
+    }
+
+    match /activities/{activityId} {
+      // Only admins can read or query activity logs
+      allow get, list: if isAdmin();
+
+      // Authenticated users may log activities tied to their own UID;
+      // admins may also log activities referencing target user info
+      allow create: if isAuthenticated() &&
+                       isValidActivity(request.resource.data) &&
+                       (request.resource.data.uid == request.auth.uid || isAdmin());
+
+      // Audit logs are immutable (append-only)
+      allow update, delete: if false;
     }
 
     // Default deny all other reads and writes across all collections/subcollections
