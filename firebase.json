@@ -1,0 +1,17 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Smart Speech Agent",
+        "supportEmail": "dolphinacheetah@gmail.com",
+        "authorizedRedirectUris": [
+          "https://smart-speech-agent-shasta.firebaseapp.com/__/auth/handler"
+        ]
+      }
+    }
+  }
+}

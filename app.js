@@ -357,14 +357,7 @@ function initDOMElements() {
     googleSigninBtn: document.getElementById('google-signin-btn'),
     forgotForm: document.getElementById('forgot-form'),
     forgotEmail: document.getElementById('forgot-email'),
-    resetTokenBox: document.getElementById('reset-token-box'),
-    resetTokenValue: document.getElementById('reset-token-value'),
     backToLoginFromForgot: document.getElementById('back-to-login-from-forgot'),
-    haveResetCodeLink: document.getElementById('have-reset-code-link'),
-    resetForm: document.getElementById('reset-form'),
-    resetTokenInput: document.getElementById('reset-token-input'),
-    resetNewPassword: document.getElementById('reset-new-password'),
-    backToLoginFromReset: document.getElementById('back-to-login-from-reset'),
     signupForm: document.getElementById('signup-form'),
     signupName: document.getElementById('signup-name'),
     signupEmail: document.getElementById('signup-email'),
@@ -650,55 +643,115 @@ function setupEventListeners() {
 }
 
 // ==========================================
-// User Authentication & Session Subsystem (SQLite Backend)
+// User Authentication & Session Subsystem (Firebase Auth + Cloud Firestore)
 // ==========================================
-const SESSION_TOKEN_KEY = 'nsda_session_token';
-let googleClientIdCache = '';
-let googleSignInInitialized = false;
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyA_51XkuKZIs3zYbc43RrUrl4kVru9I5TI",
+  authDomain: "smart-speech-agent-shasta.firebaseapp.com",
+  projectId: "smart-speech-agent-shasta",
+  storageBucket: "smart-speech-agent-shasta.firebasestorage.app",
+  messagingSenderId: "413143054498",
+  appId: "1:413143054498:web:12eb6b6d76b250e4ea7ffb",
+  measurementId: "G-6M3D9WV2HM"
+};
 
-// Clean up legacy localStorage keys that previously held plain-text passwords
+const FIREBASE_SDK_VERSION = "11.0.2";
+const ALLOWED_ROLES = ['Orator / Competitor', 'Speech Coach', 'Tournament Judge'];
+
+// Clean up legacy localStorage keys from older builds
 try {
   localStorage.removeItem('nsda_users');
   localStorage.removeItem('nsda_user_session');
+  localStorage.removeItem('nsda_session_token');
 } catch (e) {}
 
-function getSessionToken() {
-  try {
-    return localStorage.getItem(SESSION_TOKEN_KEY) || '';
-  } catch (e) {
-    return '';
+let firebaseInitPromise = null;
+
+async function getFirebaseServices() {
+  if (!firebaseInitPromise) {
+    firebaseInitPromise = (async () => {
+      const [appMod, authMod, fsMod] = await Promise.all([
+        import(`https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/firebase-app.js`),
+        import(`https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/firebase-auth.js`),
+        import(`https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/firebase-firestore.js`)
+      ]);
+
+      const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
+      const auth = authMod.getAuth(app);
+      const db = fsMod.getFirestore(app);
+      return { app, auth, db, authMod, fsMod };
+    })().catch((err) => {
+      firebaseInitPromise = null;
+      throw err;
+    });
+  }
+  return firebaseInitPromise;
+}
+
+function getFriendlyFirebaseAuthError(error) {
+  const code = (error && error.code) || '';
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Invalid email or password.';
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists. Please log in.';
+    case 'auth/weak-password':
+      return 'Password must be at least 6 characters.';
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a moment and try again.';
+    case 'auth/popup-closed-by-user':
+      return 'Google sign-in popup was closed before finishing.';
+    case 'auth/popup-blocked':
+      return 'Popup was blocked by the browser. Please allow popups for this site.';
+    case 'auth/unauthorized-domain':
+      return 'This domain is not yet authorized in Firebase Auth settings.';
+    case 'auth/network-request-failed':
+      return 'Network error. Please check your internet connection and try again.';
+    default:
+      return (error && error.message) || 'Authentication failed. Please try again.';
   }
 }
 
-function setSessionToken(token) {
+async function ensureUserProfileDoc(firebaseUser, overrides = {}) {
+  const { db, fsMod } = await getFirebaseServices();
+  const userRef = fsMod.doc(db, 'users', firebaseUser.uid);
+  const safeRole = ALLOWED_ROLES.includes(overrides.role) ? overrides.role : 'Orator / Competitor';
+  const email = (firebaseUser.email || overrides.email || '').trim().toLowerCase();
+  const fallbackName = email ? email.split('@')[0] : 'Speech User';
+  const safeName = (overrides.name || firebaseUser.displayName || fallbackName).trim().slice(0, 120);
+  const authProvider = overrides.authProvider === 'google' ? 'google' : 'password';
+
   try {
-    if (token) {
-      localStorage.setItem(SESSION_TOKEN_KEY, token);
-    } else {
-      localStorage.removeItem(SESSION_TOKEN_KEY);
+    const snap = await fsMod.getDoc(userRef);
+    if (snap.exists()) {
+      return snap.data();
     }
-  } catch (e) {}
-}
-
-function setCurrentUser(user, token) {
-  state.currentUser = user || null;
-  if (token !== undefined) {
-    setSessionToken(token);
+    const profile = {
+      uid: firebaseUser.uid,
+      name: safeName,
+      email,
+      role: safeRole,
+      authProvider,
+      createdAt: fsMod.serverTimestamp(),
+      updatedAt: fsMod.serverTimestamp()
+    };
+    await fsMod.setDoc(userRef, profile);
+    return { ...profile, createdAt: null, updatedAt: null };
+  } catch (err) {
+    // Do not block sign-in if Firestore database is still being provisioned
+    console.warn('Firestore profile sync notice:', err);
+    return {
+      uid: firebaseUser.uid,
+      name: safeName,
+      email,
+      role: safeRole,
+      authProvider
+    };
   }
-}
-
-async function apiAuthFetch(url, options = {}) {
-  const token = getSessionToken();
-  const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-  const response = await fetch(url, Object.assign({}, options, { headers }));
-  let data = {};
-  try {
-    data = await response.json();
-  } catch (e) {}
-  return { ok: response.ok, status: response.status, data };
 }
 
 function renderAuthState(user) {
@@ -708,7 +761,7 @@ function renderAuthState(user) {
     if (DOM.workspace) DOM.workspace.style.display = 'flex';
     if (DOM.userHeaderProfile) DOM.userHeaderProfile.style.display = 'flex';
     if (DOM.headerLoginBtn) DOM.headerLoginBtn.style.display = 'none';
-    if (DOM.userDisplayName) DOM.userDisplayName.textContent = user.name || user.email;
+    if (DOM.userDisplayName) DOM.userDisplayName.textContent = user.name || user.displayName || user.email;
   } else {
     if (DOM.authModal) DOM.authModal.style.display = 'flex';
     if (DOM.workspace) DOM.workspace.style.display = 'none';
@@ -717,69 +770,35 @@ function renderAuthState(user) {
   }
 }
 
+let authListenerRegistered = false;
+
 async function updateAuthUI() {
-  const token = getSessionToken();
-  if (!token) {
-    renderAuthState(null);
-    return;
-  }
   try {
-    const res = await apiAuthFetch('/api/auth/me', { method: 'GET' });
-    if (res.ok && res.data && res.data.user) {
-      renderAuthState(res.data.user);
+    const { auth, authMod } = await getFirebaseServices();
+    if (!authListenerRegistered) {
+      authListenerRegistered = true;
+      authMod.onAuthStateChanged(auth, async (firebaseUser) => {
+        if (firebaseUser) {
+          const isGoogle = (firebaseUser.providerData || []).some(p => p.providerId === 'google.com');
+          const profile = await ensureUserProfileDoc(firebaseUser, {
+            authProvider: isGoogle ? 'google' : 'password'
+          });
+          renderAuthState(profile);
+        } else {
+          renderAuthState(null);
+        }
+      });
+    } else if (auth.currentUser) {
+      const profile = await ensureUserProfileDoc(auth.currentUser);
+      renderAuthState(profile);
     } else {
-      setSessionToken('');
       renderAuthState(null);
     }
-  } catch (e) {
+  } catch (err) {
+    console.warn('Firebase initialization error:', err);
     renderAuthState(null);
+    showAuthAlert('Could not initialize Firebase Authentication. Check your connection and reload.', 'error');
   }
-}
-
-async function initGoogleSignIn() {
-  try {
-    const res = await apiAuthFetch('/api/auth/config', { method: 'GET' });
-    if (res.ok && res.data && res.data.googleClientId) {
-      googleClientIdCache = res.data.googleClientId;
-      setupGoogleIdentityButton();
-    }
-  } catch (e) {}
-}
-
-function setupGoogleIdentityButton() {
-  if (!googleClientIdCache || googleSignInInitialized) return;
-  if (!window.google || !window.google.accounts || !window.google.accounts.id || !DOM.googleSigninContainer) {
-    setTimeout(setupGoogleIdentityButton, 400);
-    return;
-  }
-  googleSignInInitialized = true;
-  window.google.accounts.id.initialize({
-    client_id: googleClientIdCache,
-    callback: async (response) => {
-      hideAuthAlert();
-      try {
-        const res = await apiAuthFetch('/api/auth/google', {
-          method: 'POST',
-          body: JSON.stringify({ credential: response.credential })
-        });
-        if (res.ok && res.data && res.data.user) {
-          setCurrentUser(res.data.user, res.data.token);
-          renderAuthState(res.data.user);
-        } else {
-          showAuthAlert(res.data.error || 'Google Sign-In failed.', 'error');
-        }
-      } catch (err) {
-        showAuthAlert('Could not reach the authentication server.', 'error');
-      }
-    }
-  });
-  DOM.googleSigninContainer.innerHTML = '';
-  window.google.accounts.id.renderButton(DOM.googleSigninContainer, {
-    theme: 'outline',
-    size: 'large',
-    width: 320,
-    text: 'signin_with'
-  });
 }
 
 function showAuthAlert(msg, type = 'error') {
@@ -801,15 +820,12 @@ function switchAuthTab(mode) {
   if (DOM.loginForm) DOM.loginForm.style.display = mode === 'login' ? 'flex' : 'none';
   if (DOM.signupForm) DOM.signupForm.style.display = mode === 'signup' ? 'flex' : 'none';
   if (DOM.forgotForm) DOM.forgotForm.style.display = mode === 'forgot' ? 'flex' : 'none';
-  if (DOM.resetForm) DOM.resetForm.style.display = mode === 'reset' ? 'flex' : 'none';
 
   if (DOM.tabLoginBtn) DOM.tabLoginBtn.classList.toggle('active', mode === 'login');
   if (DOM.tabSignupBtn) DOM.tabSignupBtn.classList.toggle('active', mode === 'signup');
 }
 
 function setupAuthEventListeners() {
-  initGoogleSignIn();
-
   // Header buttons
   if (DOM.headerLoginBtn) {
     DOM.headerLoginBtn.addEventListener('click', () => {
@@ -821,9 +837,9 @@ function setupAuthEventListeners() {
   if (DOM.signoutBtn) {
     DOM.signoutBtn.addEventListener('click', async () => {
       try {
-        await apiAuthFetch('/api/auth/logout', { method: 'POST' });
+        const { auth, authMod } = await getFirebaseServices();
+        await authMod.signOut(auth);
       } catch (e) {}
-      setCurrentUser(null, '');
       renderAuthState(null);
       switchAuthTab('login');
       showAuthAlert('You have signed out successfully.', 'success');
@@ -839,7 +855,6 @@ function setupAuthEventListeners() {
   }
   if (DOM.forgotPasswordLink) {
     DOM.forgotPasswordLink.addEventListener('click', () => {
-      if (DOM.resetTokenBox) DOM.resetTokenBox.style.display = 'none';
       if (DOM.forgotEmail && DOM.loginEmail) DOM.forgotEmail.value = DOM.loginEmail.value.trim();
       switchAuthTab('forgot');
     });
@@ -847,20 +862,19 @@ function setupAuthEventListeners() {
   if (DOM.backToLoginFromForgot) {
     DOM.backToLoginFromForgot.addEventListener('click', () => switchAuthTab('login'));
   }
-  if (DOM.haveResetCodeLink) {
-    DOM.haveResetCodeLink.addEventListener('click', () => switchAuthTab('reset'));
-  }
-  if (DOM.backToLoginFromReset) {
-    DOM.backToLoginFromReset.addEventListener('click', () => switchAuthTab('login'));
-  }
 
-  // Fallback Google Sign-In button click when GOOGLE_CLIENT_ID is not configured yet
+  // Google Sign-In button (Firebase popup)
   if (DOM.googleSigninBtn) {
-    DOM.googleSigninBtn.addEventListener('click', () => {
-      if (!googleClientIdCache) {
-        showAuthAlert('Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID to your .env file and restart server.py.', 'error');
-      } else {
-        setupGoogleIdentityButton();
+    DOM.googleSigninBtn.addEventListener('click', async () => {
+      hideAuthAlert();
+      try {
+        const { auth, authMod } = await getFirebaseServices();
+        const provider = new authMod.GoogleAuthProvider();
+        const cred = await authMod.signInWithPopup(auth, provider);
+        const profile = await ensureUserProfileDoc(cred.user, { authProvider: 'google' });
+        renderAuthState(profile);
+      } catch (err) {
+        showAuthAlert(getFriendlyFirebaseAuthError(err), 'error');
       }
     });
   }
@@ -874,19 +888,13 @@ function setupAuthEventListeners() {
       const password = DOM.loginPassword.value;
 
       try {
-        const res = await apiAuthFetch('/api/auth/login', {
-          method: 'POST',
-          body: JSON.stringify({ email, password })
-        });
-        if (res.ok && res.data && res.data.user) {
-          DOM.loginPassword.value = '';
-          setCurrentUser(res.data.user, res.data.token);
-          renderAuthState(res.data.user);
-        } else {
-          showAuthAlert(res.data.error || 'Invalid email/username or password.', 'error');
-        }
+        const { auth, authMod } = await getFirebaseServices();
+        const cred = await authMod.signInWithEmailAndPassword(auth, email, password);
+        DOM.loginPassword.value = '';
+        const profile = await ensureUserProfileDoc(cred.user, { authProvider: 'password' });
+        renderAuthState(profile);
       } catch (err) {
-        showAuthAlert('Could not reach the authentication server. Make sure server.py is running.', 'error');
+        showAuthAlert(getFriendlyFirebaseAuthError(err), 'error');
       }
     });
   }
@@ -912,80 +920,38 @@ function setupAuthEventListeners() {
       }
 
       try {
-        const res = await apiAuthFetch('/api/auth/register', {
-          method: 'POST',
-          body: JSON.stringify({ name, email, password, role })
+        const { auth, authMod } = await getFirebaseServices();
+        const cred = await authMod.createUserWithEmailAndPassword(auth, email, password);
+        try {
+          await authMod.updateProfile(cred.user, { displayName: name });
+        } catch (e) {}
+        DOM.signupPassword.value = '';
+        const profile = await ensureUserProfileDoc(cred.user, {
+          name,
+          email,
+          role,
+          authProvider: 'password'
         });
-        if (res.ok && res.data && res.data.user) {
-          DOM.signupPassword.value = '';
-          setCurrentUser(res.data.user, res.data.token);
-          renderAuthState(res.data.user);
-        } else {
-          showAuthAlert(res.data.error || 'Could not create account.', 'error');
-        }
+        renderAuthState(profile);
       } catch (err) {
-        showAuthAlert('Could not reach the authentication server. Make sure server.py is running.', 'error');
+        showAuthAlert(getFriendlyFirebaseAuthError(err), 'error');
       }
     });
   }
 
-  // Forgot password form submission
+  // Forgot password form submission (Firebase sends real reset email)
   if (DOM.forgotForm) {
     DOM.forgotForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       hideAuthAlert();
-      if (DOM.resetTokenBox) DOM.resetTokenBox.style.display = 'none';
       const email = DOM.forgotEmail.value.trim().toLowerCase();
 
       try {
-        const res = await apiAuthFetch('/api/auth/forgot-password', {
-          method: 'POST',
-          body: JSON.stringify({ email })
-        });
-        if (res.ok && res.data) {
-          showAuthAlert(res.data.message || 'Check your email for a reset code.', 'success');
-          if (res.data.resetToken && DOM.resetTokenBox && DOM.resetTokenValue) {
-            DOM.resetTokenValue.textContent = res.data.resetToken;
-            DOM.resetTokenBox.style.display = 'flex';
-            if (DOM.resetTokenInput) DOM.resetTokenInput.value = res.data.resetToken;
-          }
-        } else {
-          showAuthAlert(res.data.error || 'Could not start password reset.', 'error');
-        }
+        const { auth, authMod } = await getFirebaseServices();
+        await authMod.sendPasswordResetEmail(auth, email);
+        showAuthAlert('Password reset email sent! Check your inbox (and spam folder).', 'success');
       } catch (err) {
-        showAuthAlert('Could not reach the authentication server.', 'error');
-      }
-    });
-  }
-
-  // Reset password form submission
-  if (DOM.resetForm) {
-    DOM.resetForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      hideAuthAlert();
-      const token = DOM.resetTokenInput.value.trim();
-      const newPassword = DOM.resetNewPassword.value;
-
-      if (newPassword.length < 6) {
-        showAuthAlert('New password must be at least 6 characters.', 'error');
-        return;
-      }
-
-      try {
-        const res = await apiAuthFetch('/api/auth/reset-password', {
-          method: 'POST',
-          body: JSON.stringify({ token, newPassword })
-        });
-        if (res.ok && res.data && res.data.user) {
-          DOM.resetNewPassword.value = '';
-          DOM.resetTokenInput.value = '';
-          setCurrentUser(res.data.user, res.data.token);
-          renderAuthState(res.data.user);
-        } else {
-          showAuthAlert(res.data.error || 'Invalid or expired reset code.', 'error');
-        }
-      } catch (err) {
-        showAuthAlert('Could not reach the authentication server.', 'error');
+        showAuthAlert(getFriendlyFirebaseAuthError(err), 'error');
       }
     });
   }

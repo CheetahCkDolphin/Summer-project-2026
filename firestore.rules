@@ -1,0 +1,149 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: users
+// Document ID: Firebase Auth UID ({userId})
+// Fields:
+//   - uid: string (required, immutable) - Must equal userId and request.auth.uid
+//   - name: string (required, 1..120 chars) - User's display name
+//   - email: string (required, immutable, 3..254 chars) - Valid email; must match request.auth.token.email when present
+//   - role: string (required) - Enum: 'Orator / Competitor', 'Speech Coach', 'Tournament Judge'
+//   - authProvider: string (required) - Enum: 'password', 'google'
+//   - createdAt: timestamp (required, immutable) - Document creation timestamp
+//   - updatedAt: timestamp (optional) - Last profile update timestamp
+//
+// No other collections exist. All other paths are denied by default.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if user owns the resource (for user-owned documents)
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify required fields exist on the resulting document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Verify the resulting document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Verify immutable fields are not modified on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate email format and length bounds
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 3 &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Ensure email matches the authenticated user's token email when present
+    function isEmailMatchingToken(email) {
+      return !('email' in request.auth.token) ||
+        !(request.auth.token.email is string) ||
+        email.lower() == request.auth.token.email.lower();
+    }
+
+    // Validate allowed Smart Speech Agent user roles
+    function isValidRole(role) {
+      return role is string &&
+        role in ['Orator / Competitor', 'Speech Coach', 'Tournament Judge'];
+    }
+
+    // Validate allowed authentication providers
+    function isValidAuthProvider(provider) {
+      return provider is string &&
+        provider in ['password', 'google'];
+    }
+
+    // ===============================================================
+    // Domain Validators (Called on both create and update)
+    // ===============================================================
+
+    function isValidUser(data, userId) {
+      return hasOnlyAllowedFields([
+               'uid',
+               'name',
+               'email',
+               'role',
+               'authProvider',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             hasRequiredFields([
+               'uid',
+               'name',
+               'email',
+               'role',
+               'authProvider',
+               'createdAt'
+             ]) &&
+             data.uid is string &&
+             data.uid == userId &&
+             data.uid == request.auth.uid &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 120 &&
+             isValidEmail(data.email) &&
+             isEmailMatchingToken(data.email) &&
+             isValidRole(data.role) &&
+             isValidAuthProvider(data.authProvider) &&
+             data.createdAt is timestamp &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Only the owning authenticated user can read their own profile
+      allow get: if isOwner(userId);
+
+      // Disallow listing /users to prevent user enumeration and PII leaks
+      allow list: if false;
+
+      // Only the owning authenticated user can create a valid profile document
+      allow create: if isOwner(userId) &&
+                       isValidUser(request.resource.data, userId);
+
+      // Only the owning authenticated user can update their profile while keeping
+      // the full schema valid and protecting immutable identity/audit fields
+      allow update: if isOwner(userId) &&
+                       isValidUser(request.resource.data, userId) &&
+                       areImmutableFieldsUnchanged(['uid', 'email', 'createdAt']);
+
+      // Deny client-side deletion of user documents
+      allow delete: if false;
+    }
+
+    // Default deny all other reads and writes across all collections/subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

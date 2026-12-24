@@ -646,8 +646,8 @@
       <!-- LOG IN FORM -->
       <form id="login-form" class="auth-form">
         <div class="form-group">
-          <label for="login-email">Email or Username</label>
-          <input type="text" id="login-email" class="custom-input" placeholder="e.g. alex@speech.org" required>
+          <label for="login-email">Email Address</label>
+          <input type="email" id="login-email" class="custom-input" placeholder="e.g. alex@speech.org" required>
         </div>
         <div class="form-group">
           <label for="login-password">Password</label>
@@ -683,36 +683,11 @@
         </div>
         <div class="form-actions" style="margin-top: 0.75rem;">
           <button type="submit" class="btn btn-primary btn-block" id="forgot-submit-btn">
-            Send Reset Code
-          </button>
-        </div>
-        <div id="reset-token-box" class="reset-token-box" style="display: none;">
-          <span>Local Reset Code (valid 30 min):</span>
-          <code id="reset-token-value"></code>
-        </div>
-        <div class="auth-helper-row" style="justify-content: space-between;">
-          <button type="button" class="btn-link" id="back-to-login-from-forgot">Back to Log In</button>
-          <button type="button" class="btn-link" id="have-reset-code-link">I have a reset code</button>
-        </div>
-      </form>
-
-      <!-- RESET PASSWORD FORM -->
-      <form id="reset-form" class="auth-form" style="display: none;">
-        <div class="form-group">
-          <label for="reset-token-input">Reset Code</label>
-          <input type="text" id="reset-token-input" class="custom-input" placeholder="Paste your reset code" required>
-        </div>
-        <div class="form-group">
-          <label for="reset-new-password">New Password</label>
-          <input type="password" id="reset-new-password" class="custom-input" placeholder="Minimum 6 characters" minlength="6" required>
-        </div>
-        <div class="form-actions" style="margin-top: 0.75rem;">
-          <button type="submit" class="btn btn-primary btn-block" id="reset-submit-btn">
-            Update Password & Log In
+            Send Password Reset Email
           </button>
         </div>
         <div class="auth-helper-row" style="justify-content: center;">
-          <button type="button" class="btn-link" id="back-to-login-from-reset">Back to Log In</button>
+          <button type="button" class="btn-link" id="back-to-login-from-forgot">Back to Log In</button>
         </div>
       </form>
 
@@ -748,7 +723,6 @@
     </div>
   </div>
 
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
