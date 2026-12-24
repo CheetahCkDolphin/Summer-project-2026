@@ -1,0 +1,46 @@
+{
+  "siteUrl": "https://shastamudda.com",
+  "menuId": 3,
+  "menuLocation": "primary_menu",
+  "portalAsset": "explore_more_portal.html",
+  "portalUrl": "https://shastamudda.com/wp-content/uploads/2026/12/explore_more_portal-2.html",
+  "pages": [
+    {
+      "id": 240,
+      "title": "Explore More",
+      "slug": "explore-more",
+      "url": "https://shastamudda.com/explore-more/",
+      "iframeSrc": "https://shastamudda.com/wp-content/uploads/2026/12/explore_more_portal-2.html"
+    },
+    {
+      "id": 70,
+      "title": "Smart Speech Agent",
+      "slug": "smart-speech-agent",
+      "url": "https://shastamudda.com/smart-speech-agent/",
+      "iframeSrc": "https://shastamudda.com/wp-content/uploads/2026/12/explore_more_portal-2.html?service=speech"
+    },
+    {
+      "id": 157,
+      "title": "Smart Funds Manager",
+      "slug": "smart-fund-manager",
+      "url": "https://shastamudda.com/smart-fund-manager/",
+      "iframeSrc": "https://shastamudda.com/wp-content/uploads/2026/12/explore_more_portal-2.html?service=funds"
+    },
+    {
+      "id": 159,
+      "title": "Smart Funds Manager",
+      "slug": "smart-fund-managar",
+      "url": "https://shastamudda.com/smart-fund-managar/",
+      "iframeSrc": "https://shastamudda.com/wp-content/uploads/2026/12/explore_more_portal-2.html?service=funds"
+    }
+  ],
+  "menuUpdates": {
+    "topLevelItem": {
+      "id": 241,
+      "title": "Explore More",
+      "url": "https://shastamudda.com/explore-more/",
+      "parent": 0
+    },
+    "removedSubmenuItemIds": [74, 161]
+  }
+}
