@@ -4,9 +4,13 @@ import json
 import speech_recognition as sr
 import os
 import dotenv
+import auth_db
 
 # Load .env environment variables (such as GEMINI_API_KEY)
 dotenv.load_dotenv()
+
+# Initialize SQLite database for Smart Speech Agent user accounts
+auth_db.init_db()
 
 PORT = 8080
 
@@ -24,8 +28,172 @@ class NoCacheHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_response(200)
         self.end_headers()
 
+    def do_GET(self):
+        clean_path = self.path.split('?')[0]
+
+        # REST API endpoint to fetch Smart Speech Agent auth configuration
+        if clean_path == '/api/auth/config':
+            google_client_id = os.environ.get('GOOGLE_CLIENT_ID', '').strip()
+            response_data = json.dumps({
+                "googleClientId": google_client_id,
+                "googleEnabled": bool(google_client_id),
+                "smtpEnabled": bool(os.environ.get('SMTP_HOST', '').strip()),
+                "storage": "sqlite"
+            }).encode('utf-8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(response_data)))
+            self.end_headers()
+            self.wfile.write(response_data)
+            return
+
+        # REST API endpoint to verify active Smart Speech Agent session
+        if clean_path == '/api/auth/me':
+            auth_header = self.headers.get('Authorization', '')
+            token = auth_header[7:].strip() if auth_header.startswith('Bearer ') else ''
+            user = auth_db.get_user_by_session(token)
+            if not user:
+                res = json.dumps({"error": "Not authenticated"}).encode('utf-8')
+                self.send_response(401)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(res)))
+                self.end_headers()
+                self.wfile.write(res)
+                return
+            res = json.dumps({"user": user}).encode('utf-8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(res)))
+            self.end_headers()
+            self.wfile.write(res)
+            return
+
+        return super().do_GET()
+
     def do_POST(self):
-        if self.path == '/transcribe':
+        clean_path = self.path.split('?')[0]
+
+        # Smart Speech Agent SQLite Authentication Endpoints
+        if clean_path == '/api/auth/register':
+            try:
+                length = int(self.headers.get('Content-Length', 0))
+                body = json.loads(self.rfile.read(length).decode('utf-8'))
+                user, token = auth_db.register_user(
+                    name=body.get('name', ''),
+                    email=body.get('email', ''),
+                    password=body.get('password', ''),
+                    role=body.get('role', 'Orator / Competitor')
+                )
+                res = json.dumps({"success": True, "user": user, "token": token}).encode('utf-8')
+                self.send_response(201)
+            except Exception as e:
+                res = json.dumps({"error": str(e)}).encode('utf-8')
+                self.send_response(400)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(res)))
+            self.end_headers()
+            self.wfile.write(res)
+            return
+
+        elif clean_path == '/api/auth/login':
+            try:
+                length = int(self.headers.get('Content-Length', 0))
+                body = json.loads(self.rfile.read(length).decode('utf-8'))
+                identifier = body.get('email') or body.get('identifier') or ''
+                password = body.get('password', '')
+                user, token = auth_db.login_user(identifier, password)
+                res = json.dumps({"success": True, "user": user, "token": token}).encode('utf-8')
+                self.send_response(200)
+            except ValueError as e:
+                res = json.dumps({"error": str(e)}).encode('utf-8')
+                self.send_response(401)
+            except Exception as e:
+                res = json.dumps({"error": str(e)}).encode('utf-8')
+                self.send_response(400)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(res)))
+            self.end_headers()
+            self.wfile.write(res)
+            return
+
+        elif clean_path == '/api/auth/logout':
+            auth_header = self.headers.get('Authorization', '')
+            token = auth_header[7:].strip() if auth_header.startswith('Bearer ') else ''
+            auth_db.logout_session(token)
+            res = json.dumps({"success": True}).encode('utf-8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(res)))
+            self.end_headers()
+            self.wfile.write(res)
+            return
+
+        elif clean_path == '/api/auth/forgot-password':
+            try:
+                length = int(self.headers.get('Content-Length', 0))
+                body = json.loads(self.rfile.read(length).decode('utf-8'))
+                result = auth_db.create_password_reset_token(body.get('email', ''))
+                payload = {
+                    "success": True,
+                    "emailSent": result["emailSent"],
+                    "message": (
+                        "If an account exists for that email, a reset code has been sent."
+                        if result["emailSent"]
+                        else "If an account exists for that email, a local reset code has been generated below."
+                    )
+                }
+                if result.get("resetToken"):
+                    payload["resetToken"] = result["resetToken"]
+                res = json.dumps(payload).encode('utf-8')
+                self.send_response(200)
+            except Exception as e:
+                res = json.dumps({"error": str(e)}).encode('utf-8')
+                self.send_response(400)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(res)))
+            self.end_headers()
+            self.wfile.write(res)
+            return
+
+        elif clean_path == '/api/auth/reset-password':
+            try:
+                length = int(self.headers.get('Content-Length', 0))
+                body = json.loads(self.rfile.read(length).decode('utf-8'))
+                user, token = auth_db.reset_password_with_token(
+                    token=body.get('token', ''),
+                    new_password=body.get('newPassword', '')
+                )
+                res = json.dumps({"success": True, "user": user, "token": token}).encode('utf-8')
+                self.send_response(200)
+            except Exception as e:
+                res = json.dumps({"error": str(e)}).encode('utf-8')
+                self.send_response(400)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(res)))
+            self.end_headers()
+            self.wfile.write(res)
+            return
+
+        elif clean_path == '/api/auth/google':
+            try:
+                length = int(self.headers.get('Content-Length', 0))
+                body = json.loads(self.rfile.read(length).decode('utf-8'))
+                user, token = auth_db.login_or_register_google(body.get('credential', ''))
+                res = json.dumps({"success": True, "user": user, "token": token}).encode('utf-8')
+                self.send_response(200)
+            except RuntimeError as e:
+                res = json.dumps({"error": str(e)}).encode('utf-8')
+                self.send_response(501)
+            except Exception as e:
+                res = json.dumps({"error": str(e)}).encode('utf-8')
+                self.send_response(401)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(res)))
+            self.end_headers()
+            self.wfile.write(res)
+            return
+
+        elif self.path == '/transcribe':
             try:
                 # Read content length
                 content_length = int(self.headers['Content-Length'])
@@ -124,4 +292,3 @@ if __name__ == '__main__':
             print("\nServer stopped.")
     else:
         print("Error: Could not bind to any port.")
-

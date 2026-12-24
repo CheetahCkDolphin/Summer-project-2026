@@ -252,5 +252,87 @@ class TestAgenticVoiceSynthesis(unittest.TestCase):
         self.assertEqual(audio, b"fallback_wav_bytes")
         mock_fallback_synth.assert_called_once()
 
+
+class TestAuthDB(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        import auth_db
+        self.auth_db = auth_db
+        self.tmp_dir = tempfile.TemporaryDirectory()
+        self.db_path = os.path.join(self.tmp_dir.name, "test_users.db")
+        self.env_patcher = patch.dict(os.environ, {"SMART_SPEECH_DB_PATH": self.db_path})
+        self.env_patcher.start()
+        self.auth_db.init_db()
+
+    def tearDown(self):
+        self.env_patcher.stop()
+        self.tmp_dir.cleanup()
+
+    def test_no_builtin_default_account(self):
+        with self.assertRaises(ValueError):
+            self.auth_db.login_user("speaker@nsda.org", "password123")
+
+    def test_register_login_session_logout(self):
+        user, token = self.auth_db.register_user("Alex Morgan", "alex@speech.org", "secret123", "Speech Coach")
+        self.assertEqual(user["email"], "alex@speech.org")
+        self.assertNotIn("password", user)
+        self.assertNotIn("password_hash", user)
+
+        # Duplicate email rejected
+        with self.assertRaises(ValueError):
+            self.auth_db.register_user("Alex Two", "alex@speech.org", "another123")
+
+        # Wrong password rejected
+        with self.assertRaises(ValueError):
+            self.auth_db.login_user("alex@speech.org", "wrongpass")
+
+        # Valid login by email and by name
+        u2, t2 = self.auth_db.login_user("alex@speech.org", "secret123")
+        self.assertEqual(u2["id"], user["id"])
+        self.assertIsNotNone(self.auth_db.get_user_by_session(t2))
+
+        u3, _ = self.auth_db.login_user("Alex Morgan", "secret123")
+        self.assertEqual(u3["id"], user["id"])
+
+        # Logout invalidates session
+        self.auth_db.logout_session(t2)
+        self.assertIsNone(self.auth_db.get_user_by_session(t2))
+
+    def test_forgot_and_reset_password(self):
+        _, old_token = self.auth_db.register_user("Jordan Lee", "jordan@speech.org", "oldpass123")
+
+        # Unknown email does not leak token
+        missing = self.auth_db.create_password_reset_token("nobody@speech.org")
+        self.assertFalse(missing["found"])
+        self.assertIsNone(missing["resetToken"])
+
+        # Known email returns local reset token when SMTP is not configured
+        res = self.auth_db.create_password_reset_token("jordan@speech.org")
+        self.assertTrue(res["found"])
+        self.assertIsNotNone(res["resetToken"])
+        reset_code = res["resetToken"]
+
+        # Reset password invalidates old session and allows new login
+        user, new_token = self.auth_db.reset_password_with_token(reset_code, "newpass456")
+        self.assertEqual(user["email"], "jordan@speech.org")
+        self.assertIsNone(self.auth_db.get_user_by_session(old_token))
+        self.assertIsNotNone(self.auth_db.get_user_by_session(new_token))
+
+        # Reusing token fails
+        with self.assertRaises(ValueError):
+            self.auth_db.reset_password_with_token(reset_code, "another789")
+
+        # Old password rejected, new password works
+        with self.assertRaises(ValueError):
+            self.auth_db.login_user("jordan@speech.org", "oldpass123")
+        u_new, _ = self.auth_db.login_user("jordan@speech.org", "newpass456")
+        self.assertEqual(u_new["id"], user["id"])
+
+    def test_google_signin_requires_client_id(self):
+        with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": ""}):
+            with self.assertRaises(RuntimeError):
+                self.auth_db.login_or_register_google("fake-token")
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -352,7 +352,19 @@ function initDOMElements() {
     loginForm: document.getElementById('login-form'),
     loginEmail: document.getElementById('login-email'),
     loginPassword: document.getElementById('login-password'),
-    fillDemoBtn: document.getElementById('fill-demo-btn'),
+    forgotPasswordLink: document.getElementById('forgot-password-link'),
+    googleSigninContainer: document.getElementById('google-signin-container'),
+    googleSigninBtn: document.getElementById('google-signin-btn'),
+    forgotForm: document.getElementById('forgot-form'),
+    forgotEmail: document.getElementById('forgot-email'),
+    resetTokenBox: document.getElementById('reset-token-box'),
+    resetTokenValue: document.getElementById('reset-token-value'),
+    backToLoginFromForgot: document.getElementById('back-to-login-from-forgot'),
+    haveResetCodeLink: document.getElementById('have-reset-code-link'),
+    resetForm: document.getElementById('reset-form'),
+    resetTokenInput: document.getElementById('reset-token-input'),
+    resetNewPassword: document.getElementById('reset-new-password'),
+    backToLoginFromReset: document.getElementById('back-to-login-from-reset'),
     signupForm: document.getElementById('signup-form'),
     signupName: document.getElementById('signup-name'),
     signupEmail: document.getElementById('signup-email'),
@@ -638,52 +650,59 @@ function setupEventListeners() {
 }
 
 // ==========================================
-// User Authentication & Session Subsystem
+// User Authentication & Session Subsystem (SQLite Backend)
 // ==========================================
-function getStoredUsers() {
-  const defaultUsers = [
-    { name: 'Speaker Competitor', email: 'speaker@nsda.org', password: 'password123', role: 'Orator / Competitor' }
-  ];
-  const stored = localStorage.getItem('nsda_users');
-  if (!stored) {
-    localStorage.setItem('nsda_users', JSON.stringify(defaultUsers));
-    return defaultUsers;
-  }
+const SESSION_TOKEN_KEY = 'nsda_session_token';
+let googleClientIdCache = '';
+let googleSignInInitialized = false;
+
+// Clean up legacy localStorage keys that previously held plain-text passwords
+try {
+  localStorage.removeItem('nsda_users');
+  localStorage.removeItem('nsda_user_session');
+} catch (e) {}
+
+function getSessionToken() {
   try {
-    return JSON.parse(stored);
+    return localStorage.getItem(SESSION_TOKEN_KEY) || '';
   } catch (e) {
-    return defaultUsers;
+    return '';
   }
 }
 
-function saveStoredUsers(users) {
-  localStorage.setItem('nsda_users', JSON.stringify(users));
-}
-
-function getCurrentUser() {
-  const session = localStorage.getItem('nsda_user_session');
-  if (!session) return null;
+function setSessionToken(token) {
   try {
-    return JSON.parse(session);
-  } catch (e) {
-    return null;
+    if (token) {
+      localStorage.setItem(SESSION_TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(SESSION_TOKEN_KEY);
+    }
+  } catch (e) {}
+}
+
+function setCurrentUser(user, token) {
+  state.currentUser = user || null;
+  if (token !== undefined) {
+    setSessionToken(token);
   }
 }
 
-function setCurrentUser(user) {
-  if (user) {
-    localStorage.setItem('nsda_user_session', JSON.stringify(user));
-    state.currentUser = user;
-  } else {
-    localStorage.removeItem('nsda_user_session');
-    state.currentUser = null;
+async function apiAuthFetch(url, options = {}) {
+  const token = getSessionToken();
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
   }
+  const response = await fetch(url, Object.assign({}, options, { headers }));
+  let data = {};
+  try {
+    data = await response.json();
+  } catch (e) {}
+  return { ok: response.ok, status: response.status, data };
 }
 
-function updateAuthUI() {
-  const user = getCurrentUser();
-  state.currentUser = user;
-
+function renderAuthState(user) {
+  state.currentUser = user || null;
   if (user) {
     if (DOM.authModal) DOM.authModal.style.display = 'none';
     if (DOM.workspace) DOM.workspace.style.display = 'flex';
@@ -696,6 +715,71 @@ function updateAuthUI() {
     if (DOM.userHeaderProfile) DOM.userHeaderProfile.style.display = 'none';
     if (DOM.headerLoginBtn) DOM.headerLoginBtn.style.display = 'inline-flex';
   }
+}
+
+async function updateAuthUI() {
+  const token = getSessionToken();
+  if (!token) {
+    renderAuthState(null);
+    return;
+  }
+  try {
+    const res = await apiAuthFetch('/api/auth/me', { method: 'GET' });
+    if (res.ok && res.data && res.data.user) {
+      renderAuthState(res.data.user);
+    } else {
+      setSessionToken('');
+      renderAuthState(null);
+    }
+  } catch (e) {
+    renderAuthState(null);
+  }
+}
+
+async function initGoogleSignIn() {
+  try {
+    const res = await apiAuthFetch('/api/auth/config', { method: 'GET' });
+    if (res.ok && res.data && res.data.googleClientId) {
+      googleClientIdCache = res.data.googleClientId;
+      setupGoogleIdentityButton();
+    }
+  } catch (e) {}
+}
+
+function setupGoogleIdentityButton() {
+  if (!googleClientIdCache || googleSignInInitialized) return;
+  if (!window.google || !window.google.accounts || !window.google.accounts.id || !DOM.googleSigninContainer) {
+    setTimeout(setupGoogleIdentityButton, 400);
+    return;
+  }
+  googleSignInInitialized = true;
+  window.google.accounts.id.initialize({
+    client_id: googleClientIdCache,
+    callback: async (response) => {
+      hideAuthAlert();
+      try {
+        const res = await apiAuthFetch('/api/auth/google', {
+          method: 'POST',
+          body: JSON.stringify({ credential: response.credential })
+        });
+        if (res.ok && res.data && res.data.user) {
+          setCurrentUser(res.data.user, res.data.token);
+          renderAuthState(res.data.user);
+        } else {
+          showAuthAlert(res.data.error || 'Google Sign-In failed.', 'error');
+        }
+      } catch (err) {
+        showAuthAlert('Could not reach the authentication server.', 'error');
+      }
+    }
+  });
+  DOM.googleSigninContainer.innerHTML = '';
+  window.google.accounts.id.renderButton(DOM.googleSigninContainer, {
+    theme: 'outline',
+    size: 'large',
+    width: 320,
+    text: 'signin_with'
+  });
 }
 
 function showAuthAlert(msg, type = 'error') {
@@ -714,20 +798,18 @@ function hideAuthAlert() {
 function switchAuthTab(mode) {
   state.authMode = mode;
   hideAuthAlert();
-  if (mode === 'login') {
-    if (DOM.tabLoginBtn) DOM.tabLoginBtn.classList.add('active');
-    if (DOM.tabSignupBtn) DOM.tabSignupBtn.classList.remove('active');
-    if (DOM.loginForm) DOM.loginForm.style.display = 'flex';
-    if (DOM.signupForm) DOM.signupForm.style.display = 'none';
-  } else {
-    if (DOM.tabSignupBtn) DOM.tabSignupBtn.classList.add('active');
-    if (DOM.tabLoginBtn) DOM.tabLoginBtn.classList.remove('active');
-    if (DOM.signupForm) DOM.signupForm.style.display = 'flex';
-    if (DOM.loginForm) DOM.loginForm.style.display = 'none';
-  }
+  if (DOM.loginForm) DOM.loginForm.style.display = mode === 'login' ? 'flex' : 'none';
+  if (DOM.signupForm) DOM.signupForm.style.display = mode === 'signup' ? 'flex' : 'none';
+  if (DOM.forgotForm) DOM.forgotForm.style.display = mode === 'forgot' ? 'flex' : 'none';
+  if (DOM.resetForm) DOM.resetForm.style.display = mode === 'reset' ? 'flex' : 'none';
+
+  if (DOM.tabLoginBtn) DOM.tabLoginBtn.classList.toggle('active', mode === 'login');
+  if (DOM.tabSignupBtn) DOM.tabSignupBtn.classList.toggle('active', mode === 'signup');
 }
 
 function setupAuthEventListeners() {
+  initGoogleSignIn();
+
   // Header buttons
   if (DOM.headerLoginBtn) {
     DOM.headerLoginBtn.addEventListener('click', () => {
@@ -737,9 +819,12 @@ function setupAuthEventListeners() {
   }
 
   if (DOM.signoutBtn) {
-    DOM.signoutBtn.addEventListener('click', () => {
-      setCurrentUser(null);
-      updateAuthUI();
+    DOM.signoutBtn.addEventListener('click', async () => {
+      try {
+        await apiAuthFetch('/api/auth/logout', { method: 'POST' });
+      } catch (e) {}
+      setCurrentUser(null, '');
+      renderAuthState(null);
       switchAuthTab('login');
       showAuthAlert('You have signed out successfully.', 'success');
     });
@@ -752,40 +837,65 @@ function setupAuthEventListeners() {
   if (DOM.tabSignupBtn) {
     DOM.tabSignupBtn.addEventListener('click', () => switchAuthTab('signup'));
   }
+  if (DOM.forgotPasswordLink) {
+    DOM.forgotPasswordLink.addEventListener('click', () => {
+      if (DOM.resetTokenBox) DOM.resetTokenBox.style.display = 'none';
+      if (DOM.forgotEmail && DOM.loginEmail) DOM.forgotEmail.value = DOM.loginEmail.value.trim();
+      switchAuthTab('forgot');
+    });
+  }
+  if (DOM.backToLoginFromForgot) {
+    DOM.backToLoginFromForgot.addEventListener('click', () => switchAuthTab('login'));
+  }
+  if (DOM.haveResetCodeLink) {
+    DOM.haveResetCodeLink.addEventListener('click', () => switchAuthTab('reset'));
+  }
+  if (DOM.backToLoginFromReset) {
+    DOM.backToLoginFromReset.addEventListener('click', () => switchAuthTab('login'));
+  }
 
-  // Quick Demo credentials button
-  if (DOM.fillDemoBtn) {
-    DOM.fillDemoBtn.addEventListener('click', () => {
-      if (DOM.loginEmail) DOM.loginEmail.value = 'speaker@nsda.org';
-      if (DOM.loginPassword) DOM.loginPassword.value = 'password123';
-      hideAuthAlert();
+  // Fallback Google Sign-In button click when GOOGLE_CLIENT_ID is not configured yet
+  if (DOM.googleSigninBtn) {
+    DOM.googleSigninBtn.addEventListener('click', () => {
+      if (!googleClientIdCache) {
+        showAuthAlert('Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID to your .env file and restart server.py.', 'error');
+      } else {
+        setupGoogleIdentityButton();
+      }
     });
   }
 
   // Login form submission
   if (DOM.loginForm) {
-    DOM.loginForm.addEventListener('submit', (e) => {
+    DOM.loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      hideAuthAlert();
       const email = DOM.loginEmail.value.trim().toLowerCase();
       const password = DOM.loginPassword.value;
 
-      const users = getStoredUsers();
-      const matched = users.find(u => (u.email.toLowerCase() === email || u.name.toLowerCase() === email) && u.password === password);
-
-      if (matched) {
-        setCurrentUser(matched);
-        hideAuthAlert();
-        updateAuthUI();
-      } else {
-        showAuthAlert('Invalid email/username or password. Try using demo credentials speaker@nsda.org / password123.', 'error');
+      try {
+        const res = await apiAuthFetch('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password })
+        });
+        if (res.ok && res.data && res.data.user) {
+          DOM.loginPassword.value = '';
+          setCurrentUser(res.data.user, res.data.token);
+          renderAuthState(res.data.user);
+        } else {
+          showAuthAlert(res.data.error || 'Invalid email/username or password.', 'error');
+        }
+      } catch (err) {
+        showAuthAlert('Could not reach the authentication server. Make sure server.py is running.', 'error');
       }
     });
   }
 
   // Sign up form submission
   if (DOM.signupForm) {
-    DOM.signupForm.addEventListener('submit', (e) => {
+    DOM.signupForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      hideAuthAlert();
       const name = DOM.signupName.value.trim();
       const email = DOM.signupEmail.value.trim().toLowerCase();
       const password = DOM.signupPassword.value;
@@ -801,19 +911,82 @@ function setupAuthEventListeners() {
         return;
       }
 
-      const users = getStoredUsers();
-      const exists = users.some(u => u.email.toLowerCase() === email);
-      if (exists) {
-        showAuthAlert('An account with this email already exists. Please log in.', 'error');
+      try {
+        const res = await apiAuthFetch('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({ name, email, password, role })
+        });
+        if (res.ok && res.data && res.data.user) {
+          DOM.signupPassword.value = '';
+          setCurrentUser(res.data.user, res.data.token);
+          renderAuthState(res.data.user);
+        } else {
+          showAuthAlert(res.data.error || 'Could not create account.', 'error');
+        }
+      } catch (err) {
+        showAuthAlert('Could not reach the authentication server. Make sure server.py is running.', 'error');
+      }
+    });
+  }
+
+  // Forgot password form submission
+  if (DOM.forgotForm) {
+    DOM.forgotForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAuthAlert();
+      if (DOM.resetTokenBox) DOM.resetTokenBox.style.display = 'none';
+      const email = DOM.forgotEmail.value.trim().toLowerCase();
+
+      try {
+        const res = await apiAuthFetch('/api/auth/forgot-password', {
+          method: 'POST',
+          body: JSON.stringify({ email })
+        });
+        if (res.ok && res.data) {
+          showAuthAlert(res.data.message || 'Check your email for a reset code.', 'success');
+          if (res.data.resetToken && DOM.resetTokenBox && DOM.resetTokenValue) {
+            DOM.resetTokenValue.textContent = res.data.resetToken;
+            DOM.resetTokenBox.style.display = 'flex';
+            if (DOM.resetTokenInput) DOM.resetTokenInput.value = res.data.resetToken;
+          }
+        } else {
+          showAuthAlert(res.data.error || 'Could not start password reset.', 'error');
+        }
+      } catch (err) {
+        showAuthAlert('Could not reach the authentication server.', 'error');
+      }
+    });
+  }
+
+  // Reset password form submission
+  if (DOM.resetForm) {
+    DOM.resetForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAuthAlert();
+      const token = DOM.resetTokenInput.value.trim();
+      const newPassword = DOM.resetNewPassword.value;
+
+      if (newPassword.length < 6) {
+        showAuthAlert('New password must be at least 6 characters.', 'error');
         return;
       }
 
-      const newUser = { name, email, password, role };
-      users.push(newUser);
-      saveStoredUsers(users);
-      setCurrentUser(newUser);
-      hideAuthAlert();
-      updateAuthUI();
+      try {
+        const res = await apiAuthFetch('/api/auth/reset-password', {
+          method: 'POST',
+          body: JSON.stringify({ token, newPassword })
+        });
+        if (res.ok && res.data && res.data.user) {
+          DOM.resetNewPassword.value = '';
+          DOM.resetTokenInput.value = '';
+          setCurrentUser(res.data.user, res.data.token);
+          renderAuthState(res.data.user);
+        } else {
+          showAuthAlert(res.data.error || 'Invalid or expired reset code.', 'error');
+        }
+      } catch (err) {
+        showAuthAlert('Could not reach the authentication server.', 'error');
+      }
     });
   }
 }
