@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explore More — Shasta Mudda</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --danger: #be123c;
+      --success: #15803d;
+      --radius: 14px;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 55%, #ecfeff 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Loading state */
+    .loading-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 520px;
+      gap: 0.75rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid #e2e8f0;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Auth Gate */
+    .auth-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 2rem 1.75rem;
+    }
+
+    .auth-header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .auth-badge {
+      display: inline-block;
+      background: rgba(79, 70, 229, 0.1);
+      color: var(--primary);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      margin-bottom: 0.65rem;
+    }
+
+    .auth-header h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .auth-header p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .locked-preview {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 0.85rem;
+    }
+
+    .locked-chip {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    .auth-tabs {
+      display: flex;
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 1.15rem;
+      gap: 4px;
+    }
+
+    .auth-tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 0.55rem;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .auth-tab-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .auth-alert {
+      padding: 0.7rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      line-height: 1.4;
+      margin-bottom: 1rem;
+    }
+
+    .alert-error {
+      background: rgba(190, 18, 60, 0.09);
+      border: 1px solid rgba(190, 18, 60, 0.28);
+      color: var(--danger);
+    }
+
+    .alert-success {
+      background: rgba(21, 128, 61, 0.09);
+      border: 1px solid rgba(21, 128, 61, 0.28);
+      color: var(--success);
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.95rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .form-group label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .input, .select {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      color: var(--text);
+      background: #ffffff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input:focus, .select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    .helper-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 0.2rem;
+    }
+
+    .btn-link {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      border: none;
+      border-radius: 8px;
+      padding: 0.7rem 1rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-google {
+      width: 100%;
+      background: #ffffff;
+      color: #1f2937;
+      border: 1px solid var(--border);
+    }
+
+    .btn-google:hover {
+      background: var(--surface-soft);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.85rem;
+      font-size: 0.84rem;
+    }
+
+    .btn-outline:hover {
+      background: var(--bg);
+      color: var(--danger);
+      border-color: rgba(190, 18, 60, 0.35);
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .divider::before, .divider::after {
+      content: "";
+      flex: 1;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .divider span { padding: 0 0.65rem; }
+
+    /* Authenticated Portal */
+    .portal {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .portal-topbar {
+      background: rgba(255, 255, 255, 0.95);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+
+    .portal-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .portal-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .portal-tab:hover {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .portal-tab.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(79, 70, 229, 0.25);
+    }
+
+    .portal-user {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .portal-user strong { color: var(--text); }
+
+    .portal-content {
+      flex: 1;
+      padding: 1rem;
+    }
+
+    .overview-grid {
+      max-width: 980px;
+      margin: 1.5rem auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .overview-header {
+      max-width: 980px;
+      margin: 1rem auto 0;
+      text-align: center;
+    }
+
+    .overview-header h2 {
+      font-size: 1.6rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .overview-header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .service-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .service-card h3 {
+      font-size: 1.2rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .service-card p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .service-frame-wrap {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    .service-frame {
+      width: 100%;
+      height: 980px;
+      border: none;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <!-- LOADING -->
+  <div id="loading-view" class="loading-screen">
+    <div class="spinner"></div>
+    <span>Checking your session...</span>
+  </div>
+
+  <!-- LOGIN / SIGN UP GATE -->
+  <div id="auth-view" class="auth-wrapper" style="display: none;">
+    <div class="auth-card">
+      <div class="auth-header">
+        <span class="auth-badge">Explore More</span>
+        <h1>Sign In to Continue</h1>
+        <p>Log in or create a free account to access the apps under Explore More.</p>
+        <div class="locked-preview">
+          <span class="locked-chip">Smart Speech Agent</span>
+          <span class="locked-chip">Smart Funds Manager</span>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab-btn active" id="tab-login">Log In</button>
+        <button type="button" class="auth-tab-btn" id="tab-signup">Sign Up</button>
+      </div>
+
+      <div id="auth-alert" class="auth-alert" style="display: none;"></div>
+
+      <!-- LOG IN -->
+      <form id="login-form" class="auth-form">
+        <div class="form-group">
+          <label for="login-email">Email Address</label>
+          <input type="email" id="login-email" class="input" placeholder="e.g. alex@example.com" required>
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" class="input" placeholder="••••••••" required>
+          <div class="helper-row">
+            <button type="button" class="btn-link" id="forgot-link">Forgot password?</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Log In</button>
+        <div class="divider"><span>or</span></div>
+        <button type="button" class="btn btn-google" id="google-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span>Sign in with Google</span>
+        </button>
+      </form>
+
+      <!-- SIGN UP -->
+      <form id="signup-form" class="auth-form" style="display: none;">
+        <div class="form-group">
+          <label for="signup-name">Full Name</label>
+          <input type="text" id="signup-name" class="input" placeholder="e.g. Alex Morgan" required>
+        </div>
+        <div class="form-group">
+          <label for="signup-email">Email Address</label>
+          <input type="email" id="signup-email" class="input" placeholder="e.g. alex@example.com" required>
+        </div>
+        <div class="form-group">
+          <label for="signup-password">Create Password</label>
+          <input type="password" id="signup-password" class="input" placeholder="Minimum 6 characters" minlength="6" required>
+        </div>
+        <div class="form-group">
+          <label for="signup-role">Role</label>
+          <select id="signup-role" class="select">
+            <option value="Orator / Competitor">Speech Competitor / Student</option>
+            <option value="Speech Coach">Speech Coach / Educator</option>
+            <option value="Tournament Judge">Tournament Judge</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Create Account & Enter</button>
+      </form>
+
+      <!-- FORGOT PASSWORD -->
+      <form id="forgot-form" class="auth-form" style="display: none;">
+        <div class="form-group">
+          <label for="forgot-email">Account Email</label>
+          <input type="email" id="forgot-email" class="input" placeholder="e.g. alex@example.com" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Send Password Reset Email</button>
+        <div class="helper-row" style="justify-content: center;">
+          <button type="button" class="btn-link" id="back-login-link">Back to Log In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- AUTHENTICATED PORTAL -->
+  <div id="portal-view" class="portal" style="display: none;">
+    <div class="portal-topbar">
+      <div class="portal-nav" role="tablist" aria-label="Explore More Services">
+        <button type="button" class="portal-tab active" data-tab="overview">Overview</button>
+        <button type="button" class="portal-tab" data-tab="speech">Smart Speech Agent</button>
+        <button type="button" class="portal-tab" data-tab="funds">Smart Funds Manager</button>
+      </div>
+      <div class="portal-user">
+        <span>Signed in as <strong id="user-label"></strong></span>
+        <button type="button" class="btn btn-outline" id="signout-btn">Sign Out</button>
+      </div>
+    </div>
+
+    <div class="portal-content">
+      <!-- Overview Tab -->
+      <section id="panel-overview">
+        <div class="overview-header">
+          <h2>Welcome to Explore More</h2>
+          <p>Select a service below or use the tabs above to get started.</p>
+        </div>
+        <div class="overview-grid">
+          <div class="service-card">
+            <div>
+              <h3>Smart Speech Agent</h3>
+              <p>Upload or record speech audio, auto-transcribe in the browser, review NSDA event rules, and get real-time vocal emotion coaching.</p>
+            </div>
+            <button type="button" class="btn btn-primary" data-open="speech">Open Smart Speech Agent</button>
+          </div>
+          <div class="service-card">
+            <div>
+              <h3>Smart Funds Manager</h3>
+              <p>Manage non-profit chapters, volunteers, fundraising goals, donations, and disbursement tracking in one place.</p>
+            </div>
+            <button type="button" class="btn btn-primary" data-open="funds">Open Smart Funds Manager</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Smart Speech Agent Tab -->
+      <section id="panel-speech" style="display: none;">
+        <div class="service-frame-wrap">
+          <iframe
+            id="iframe-speech"
+            class="service-frame"
+            data-src="https://shastamudda.com/wp-content/uploads/2026/12/smartspeech_v3_standalone-1.html"
+            allow="microphone; autoplay"
+            title="Smart Speech Agent"
+          ></iframe>
+        </div>
+      </section>
+
+      <!-- Smart Funds Manager Tab -->
+      <section id="panel-funds" style="display: none;">
+        <div class="service-frame-wrap">
+          <iframe
+            id="iframe-funds"
+            class="service-frame"
+            data-src="https://shastamudda.com/wp-content/uploads/2026/09/smart_funds_standalone-1.html"
+            allow="autoplay"
+            title="Smart Funds Manager"
+          ></iframe>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      updateProfile,
+      sendPasswordResetEmail,
+      signInWithPopup,
+      GoogleAuthProvider,
+      signOut
+    } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyA_51XkuKZIs3zYbc43RrUrl4kVru9I5TI",
+      authDomain: "smart-speech-agent-shasta.firebaseapp.com",
+      projectId: "smart-speech-agent-shasta",
+      storageBucket: "smart-speech-agent-shasta.firebasestorage.app",
+      messagingSenderId: "413143054498",
+      appId: "1:413143054498:web:12eb6b6d76b250e4ea7ffb",
+      measurementId: "G-6M3D9WV2HM"
+    };
+
+    const app = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const ALLOWED_ROLES = ['Orator / Competitor', 'Speech Coach', 'Tournament Judge'];
+
+    const loadingView = document.getElementById('loading-view');
+    const authView = document.getElementById('auth-view');
+    const portalView = document.getElementById('portal-view');
+    const authAlert = document.getElementById('auth-alert');
+    const tabLogin = document.getElementById('tab-login');
+    const tabSignup = document.getElementById('tab-signup');
+    const loginForm = document.getElementById('login-form');
+    const signupForm = document.getElementById('signup-form');
+    const forgotForm = document.getElementById('forgot-form');
+    const userLabel = document.getElementById('user-label');
+
+    const params = new URLSearchParams(window.location.search);
+    const initialService = (params.get('service') || window.location.hash.replace('#', '') || 'overview').toLowerCase();
+    const validTabs = ['overview', 'speech', 'funds'];
+    let activeTab = validTabs.includes(initialService) ? initialService : 'overview';
+
+    function showAlert(msg, type = 'error') {
+      authAlert.textContent = msg;
+      authAlert.className = `auth-alert alert-${type}`;
+      authAlert.style.display = 'block';
+    }
+
+    function hideAlert() {
+      authAlert.style.display = 'none';
+    }
+
+    function switchAuthMode(mode) {
+      hideAlert();
+      loginForm.style.display = mode === 'login' ? 'flex' : 'none';
+      signupForm.style.display = mode === 'signup' ? 'flex' : 'none';
+      forgotForm.style.display = mode === 'forgot' ? 'flex' : 'none';
+      tabLogin.classList.toggle('active', mode === 'login');
+      tabSignup.classList.toggle('active', mode === 'signup');
+    }
+
+    function friendlyError(err) {
+      const code = (err && err.code) || '';
+      switch (code) {
+        case 'auth/invalid-credential':
+        case 'auth/wrong-password':
+        case 'auth/user-not-found':
+          return 'Invalid email or password.';
+        case 'auth/email-already-in-use':
+          return 'An account with this email already exists. Please log in.';
+        case 'auth/weak-password':
+          return 'Password must be at least 6 characters.';
+        case 'auth/invalid-email':
+          return 'Please enter a valid email address.';
+        case 'auth/popup-closed-by-user':
+          return 'Google sign-in popup was closed before finishing.';
+        case 'auth/popup-blocked':
+          return 'Popup was blocked by the browser. Please allow popups for this site.';
+        case 'auth/unauthorized-domain':
+          return 'This domain is not yet authorized in Firebase Auth settings.';
+        default:
+          return (err && err.message) || 'Authentication failed. Please try again.';
+      }
+    }
+
+    async function ensureUserDoc(user, overrides = {}) {
+      const safeRole = ALLOWED_ROLES.includes(overrides.role) ? overrides.role : 'Orator / Competitor';
+      const email = (user.email || overrides.email || '').trim().toLowerCase();
+      const safeName = (overrides.name || user.displayName || email.split('@')[0] || 'User').trim().slice(0, 120);
+      const authProvider = overrides.authProvider === 'google' ? 'google' : 'password';
+
+      try {
+        const ref = doc(db, 'users', user.uid);
+        const snap = await getDoc(ref);
+        if (snap.exists()) return snap.data();
+        const profile = {
+          uid: user.uid,
+          name: safeName,
+          email,
+          role: safeRole,
+          authProvider,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        };
+        await setDoc(ref, profile);
+        return profile;
+      } catch (e) {
+        return { uid: user.uid, name: safeName, email, role: safeRole };
+      }
+    }
+
+    function activatePortalTab(tab) {
+      activeTab = validTabs.includes(tab) ? tab : 'overview';
+      document.querySelectorAll('.portal-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === activeTab);
+      });
+      validTabs.forEach(name => {
+        document.getElementById(`panel-${name}`).style.display = name === activeTab ? 'block' : 'none';
+      });
+      // Lazy-load iframes only AFTER authentication
+      if (activeTab === 'speech') {
+        const f = document.getElementById('iframe-speech');
+        if (!f.src) f.src = f.dataset.src;
+      } else if (activeTab === 'funds') {
+        const f = document.getElementById('iframe-funds');
+        if (!f.src) f.src = f.dataset.src;
+      }
+    }
+
+    function showPortal(profile) {
+      loadingView.style.display = 'none';
+      authView.style.display = 'none';
+      portalView.style.display = 'flex';
+      userLabel.textContent = profile.name || profile.email || 'User';
+      activatePortalTab(activeTab);
+    }
+
+    function showAuth() {
+      loadingView.style.display = 'none';
+      portalView.style.display = 'none';
+      authView.style.display = 'flex';
+      // Unload iframes when logged out
+      document.getElementById('iframe-speech').removeAttribute('src');
+      document.getElementById('iframe-funds').removeAttribute('src');
+    }
+
+    // Tabs & Navigation
+    tabLogin.addEventListener('click', () => switchAuthMode('login'));
+    tabSignup.addEventListener('click', () => switchAuthMode('signup'));
+    document.getElementById('forgot-link').addEventListener('click', () => {
+      document.getElementById('forgot-email').value = document.getElementById('login-email').value.trim();
+      switchAuthMode('forgot');
+    });
+    document.getElementById('back-login-link').addEventListener('click', () => switchAuthMode('login'));
+
+    document.querySelectorAll('.portal-tab').forEach(btn => {
+      btn.addEventListener('click', () => activatePortalTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('[data-open]').forEach(btn => {
+      btn.addEventListener('click', () => activatePortalTab(btn.dataset.open));
+    });
+
+    // Email/Password Login
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAlert();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        document.getElementById('login-password').value = '';
+      } catch (err) {
+        showAlert(friendlyError(err), 'error');
+      }
+    });
+
+    // Email/Password Sign Up
+    signupForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAlert();
+      const name = document.getElementById('signup-name').value.trim();
+      const email = document.getElementById('signup-email').value.trim().toLowerCase();
+      const password = document.getElementById('signup-password').value;
+      const role = document.getElementById('signup-role').value;
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        try { await updateProfile(cred.user, { displayName: name }); } catch (e) {}
+        document.getElementById('signup-password').value = '';
+        await ensureUserDoc(cred.user, { name, email, role, authProvider: 'password' });
+      } catch (err) {
+        showAlert(friendlyError(err), 'error');
+      }
+    });
+
+    // Forgot Password
+    forgotForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAlert();
+      const email = document.getElementById('forgot-email').value.trim().toLowerCase();
+      try {
+        await sendPasswordResetEmail(auth, email);
+        showAlert('Password reset email sent! Check your inbox (and spam folder).', 'success');
+      } catch (err) {
+        showAlert(friendlyError(err), 'error');
+      }
+    });
+
+    // Google Sign-In
+    document.getElementById('google-btn').addEventListener('click', async () => {
+      hideAlert();
+      try {
+        const provider = new GoogleAuthProvider();
+        const cred = await signInWithPopup(auth, provider);
+        await ensureUserDoc(cred.user, { authProvider: 'google' });
+      } catch (err) {
+        showAlert(friendlyError(err), 'error');
+      }
+    });
+
+    // Sign Out
+    document.getElementById('signout-btn').addEventListener('click', async () => {
+      await signOut(auth);
+      switchAuthMode('login');
+      showAlert('You have signed out successfully.', 'success');
+    });
+
+    // Auth State Gate
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const isGoogle = (user.providerData || []).some(p => p.providerId === 'google.com');
+        const profile = await ensureUserDoc(user, { authProvider: isGoogle ? 'google' : 'password' });
+        showPortal(profile);
+      } else {
+        showAuth();
+      }
+    });
+  </script>
+</body>
+</html>
