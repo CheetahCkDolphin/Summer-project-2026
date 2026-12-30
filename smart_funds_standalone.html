@@ -1282,43 +1282,6 @@ body {
       </div>
     </header>
 
-    <!-- Sub-Navbar for Quick Persona Tabs (Always accessible) -->
-    <nav id="sf-role-nav" class="sf-nav-bar" style="display: flex;">
-      <div class="sf-nav-tabs">
-        <button class="sf-nav-tab" data-target="volunteer-view" id="tab-volunteer">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-            <circle cx="12" cy="7" r="4"></circle>
-          </svg>
-          Volunteer Portal
-        </button>
-        <button class="sf-nav-tab" data-target="chapter-admin-view" id="tab-chapter-admin">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-            <polyline points="9 22 9 12 15 12 15 22"></polyline>
-          </svg>
-          Chapter Administrator
-        </button>
-        <button class="sf-nav-tab" data-target="nonprofit-admin-view" id="tab-nonprofit-admin">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-          </svg>
-          Non-Profit Org Administrator
-        </button>
-        <button class="sf-nav-tab" data-target="platform-admin-view" id="tab-platform-admin">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-          </svg>
-          Platform Administrator
-        </button>
-      </div>
-
-      <div style="font-size: 0.8rem; color: var(--text-secondary);">
-        Active Chapter: <strong id="active-chapter-name" style="color: var(--text-primary);">Evergreen Bay Area</strong>
-      </div>
-    </nav>
-
     <!-- ================================================================= -->
     <!-- VIEW 1: AUTHENTICATION (SIGN IN & SIGN UP) SCREEN                 -->
     <!-- ================================================================= -->
@@ -5074,43 +5037,19 @@ body {
       },
 
       switchView(viewId) {
-        if (viewId !== 'login-view') {
-          const roleByView = {
-            'volunteer-view': 'volunteer',
-            'chapter-admin-view': 'chapter_admin',
-            'nonprofit-admin-view': 'nonprofit_admin',
-            'platform-admin-view': 'platform_admin'
-          };
-          const targetRole = roleByView[viewId];
-          const activeUser = SmartFunds.getActiveUser();
-          if (!activeUser || (targetRole && activeUser.role !== targetRole)) {
-            const personaMap = {
-              volunteer: 'shasta@chiraghope.org',
-              chapter_admin: 'admin@evergreen.org',
-              nonprofit_admin: 'exec@chiraghope.org',
-              platform_admin: 'superadmin@smartfunds.org'
-            };
-            const targetEmail = personaMap[targetRole];
-            if (targetEmail) {
-              const u = SmartFunds.getUsers().find(user => user.email === targetEmail || user.username === targetEmail);
-              const pwd = (u && u.password) ? u.password : 'password123';
-              try {
-                SmartFunds.login(targetEmail, pwd);
-              } catch(e) {
-                console.warn("Auto-switch persona login failed:", e);
-              }
-            }
-          }
+        const viewByRole = {
+          volunteer: 'volunteer-view',
+          chapter_admin: 'chapter-admin-view',
+          nonprofit_admin: 'nonprofit-admin-view',
+          platform_admin: 'platform-admin-view'
+        };
+        const activeUser = SmartFunds.getActiveUser();
+        if (!activeUser) {
+          viewId = 'login-view';
+        } else {
+          // Lock view strictly to the signed-in account's role
+          viewId = viewByRole[activeUser.role] || 'volunteer-view';
         }
-
-        // Update navbar tabs
-        document.querySelectorAll('.sf-nav-tab').forEach(tab => {
-          if (tab.getAttribute('data-target') === viewId) {
-            tab.classList.add('active');
-          } else {
-            tab.classList.remove('active');
-          }
-        });
 
         // Show/hide view sections
         ['login-view', 'volunteer-view', 'chapter-admin-view', 'nonprofit-admin-view', 'platform-admin-view'].forEach(id => {
@@ -5128,11 +5067,7 @@ body {
           this.renderChapterUsers(activeChapter);
         } else if (viewId === 'volunteer-view') {
           const u = SmartFunds.getActiveUser();
-          if (u) {
-            this.renderVolunteer(u);
-          } else {
-            this.renderVolunteer({ name: 'Shasta Mudda', role: 'volunteer', chapter: 'Evergreen Bay Area Chapter' });
-          }
+          if (u) this.renderVolunteer(u);
         } else if (viewId === 'nonprofit-admin-view') {
           this.renderNonprofitAdmin();
           this.renderNonprofitUsers();
@@ -5183,21 +5118,9 @@ body {
       render() {
         const user = SmartFunds.getActiveUser();
 
-        // 1. Header & Navigation visibility
+        // 1. Header visibility
         const userBadge = document.getElementById('header-user-badge');
         const logoutBtn = document.getElementById('logout-btn');
-        const navBar = document.getElementById('sf-role-nav');
-        const tabVol = document.getElementById('tab-volunteer');
-        const tabCA = document.getElementById('tab-chapter-admin');
-        const tabNP = document.getElementById('tab-nonprofit-admin');
-        const tabPA = document.getElementById('tab-platform-admin');
-
-        // Always keep portal navigation tabs accessible
-        if (navBar) navBar.style.display = 'flex';
-        if (tabVol) tabVol.style.display = 'inline-flex';
-        if (tabCA) tabCA.style.display = 'inline-flex';
-        if (tabNP) tabNP.style.display = 'inline-flex';
-        if (tabPA) tabPA.style.display = 'inline-flex';
 
         // Synchronize portal sub-tabs
         ['volunteer', 'ca', 'np', 'pa'].forEach(p => {
@@ -5213,41 +5136,27 @@ body {
         });
 
         if (!user) {
-          userBadge.style.display = 'none';
-          logoutBtn.style.display = 'none';
+          if (userBadge) userBadge.style.display = 'none';
+          if (logoutBtn) logoutBtn.style.display = 'none';
           this.switchView('login-view');
           return;
         }
 
-        userBadge.style.display = 'flex';
-        logoutBtn.style.display = 'inline-flex';
-        navBar.style.display = 'flex';
+        if (userBadge) userBadge.style.display = 'flex';
+        if (logoutBtn) logoutBtn.style.display = 'inline-flex';
 
         document.getElementById('header-user-name').textContent = user.name;
         document.getElementById('header-user-role').textContent =
           user.role === 'volunteer' ? 'Volunteer' :
           user.role === 'chapter_admin' ? 'Chapter Admin' :
           user.role === 'platform_admin' ? 'Platform Super Admin' : 'Non-Profit Admin';
-        document.getElementById('active-chapter-name').textContent = user.chapter;
+        const activeChapEl = document.getElementById('active-chapter-name');
+        if (activeChapEl) activeChapEl.textContent = user.chapter;
 
-        // Ensure all portal navigation tabs are visible for seamless navigation & validation
-        if (tabVol) tabVol.style.display = 'inline-flex';
-        if (tabCA) tabCA.style.display = 'inline-flex';
-        if (tabNP) tabNP.style.display = 'inline-flex';
-        if (tabPA) tabPA.style.display = 'inline-flex';
+        const targetView = user.role === 'volunteer' ? 'volunteer-view' :
+                           user.role === 'chapter_admin' ? 'chapter-admin-view' :
+                           user.role === 'platform_admin' ? 'platform-admin-view' : 'nonprofit-admin-view';
 
-        // Detect if a portal view is currently open and active
-        const openView = ['volunteer-view', 'chapter-admin-view', 'nonprofit-admin-view', 'platform-admin-view']
-          .find(id => {
-            const el = document.getElementById(id);
-            return el && el.style.display === 'block';
-          });
-
-        const defaultView = user.role === 'volunteer' ? 'volunteer-view' :
-                            user.role === 'chapter_admin' ? 'chapter-admin-view' :
-                            user.role === 'platform_admin' ? 'platform-admin-view' : 'nonprofit-admin-view';
-
-        const targetView = openView || defaultView;
         this.switchView(targetView);
       },
 
