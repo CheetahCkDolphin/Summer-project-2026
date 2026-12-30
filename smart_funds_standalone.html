@@ -1350,6 +1350,16 @@ body {
         <!-- ============================================================= -->
         <form id="form-signin" onsubmit="app.handleSignIn(event)">
           <div class="sf-form-group">
+            <label class="sf-form-label" for="signin-role">Sign In As</label>
+            <select id="signin-role" class="sf-form-control" required>
+              <option value="volunteer">Volunteer (Youth Member)</option>
+              <option value="chapter_admin">Chapter Administrator</option>
+              <option value="nonprofit_admin">Non-Profit Organization Administrator</option>
+              <option value="platform_admin">Platform Super Administrator</option>
+            </select>
+          </div>
+
+          <div class="sf-form-group">
             <label class="sf-form-label" for="signin-email">Email Address or Username</label>
             <input type="text" id="signin-email" class="sf-form-control" placeholder="e.g. shasta@chiraghope.org or Shasta Mudda" required autocomplete="username">
           </div>
@@ -1413,13 +1423,15 @@ body {
           </div>
 
           <div class="sf-form-group">
-            <label class="sf-form-label" for="signup-role">Persona Role</label>
+            <label class="sf-form-label" for="signup-role">User Type</label>
             <select id="signup-role" class="sf-form-control" required>
               <option value="volunteer">Volunteer (Youth Member)</option>
               <option value="chapter_admin">Chapter Administrator</option>
               <option value="nonprofit_admin">Non-Profit Organization Administrator</option>
-              <option value="platform_admin">Smart Funds Manager Administrator (Platform Super Admin)</option>
             </select>
+            <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.35rem;">
+              Platform Super Admin accounts cannot be created here — use the Sign In tab with the single existing administrator account.
+            </div>
           </div>
 
           <div class="sf-form-group">
@@ -4099,7 +4111,10 @@ body {
       }
 
       const cleanRole = role || 'volunteer';
-      const cleanChapter = chapter || (cleanRole === 'platform_admin' ? 'Platform Headquarters' : 'Evergreen Bay Area Chapter');
+      if (cleanRole === 'platform_admin') {
+        throw new Error("Platform Super Admin accounts cannot be created via Sign Up. Only one Platform Super Admin account is permitted.");
+      }
+      const cleanChapter = chapter || 'Evergreen Bay Area Chapter';
       const cleanName = name.trim();
 
       const newUser = {
@@ -4888,6 +4903,7 @@ body {
       async handleSignIn(e) {
         e.preventDefault();
         this.hideAuthAlert();
+        const selectedRole = document.getElementById('signin-role') ? document.getElementById('signin-role').value : '';
         const identifier = document.getElementById('signin-email').value.trim();
         const password = document.getElementById('signin-password').value;
 
@@ -4901,6 +4917,13 @@ body {
           if (match && match.email) loginEmail = match.email;
         }
 
+        const roleLabels = {
+          volunteer: 'Volunteer',
+          chapter_admin: 'Chapter Administrator',
+          nonprofit_admin: 'Non-Profit Organization Administrator',
+          platform_admin: 'Platform Super Administrator'
+        };
+
         if (window.SmartFundsDB && loginEmail.includes('@')) {
           try {
             await window.SmartFundsDB.signInWithFirebase(loginEmail, password);
@@ -4911,6 +4934,14 @@ body {
               if (matched.status === 'Inactive') {
                 await window.SmartFundsDB.signOutFirebase();
                 this.showAuthAlert('This account is inactive. Please contact your administrator to reactivate your access.', 'error');
+                return;
+              }
+              if (selectedRole && matched.role !== selectedRole) {
+                await window.SmartFundsDB.signOutFirebase();
+                this.showAuthAlert(
+                  `This account is registered as "${roleLabels[matched.role] || matched.role}", not "${roleLabels[selectedRole] || selectedRole}". Please select the matching user type.`,
+                  'error'
+                );
                 return;
               }
               SmartFunds.state.activeUser = {
@@ -4937,6 +4968,14 @@ body {
         try {
           const res = SmartFunds.login(identifier, password);
           if (res && res.success) {
+            if (selectedRole && res.user.role !== selectedRole) {
+              SmartFunds.logout();
+              this.showAuthAlert(
+                `This account is registered as "${roleLabels[res.user.role] || res.user.role}", not "${roleLabels[selectedRole] || selectedRole}". Please select the matching user type.`,
+                'error'
+              );
+              return;
+            }
             this.render();
           }
         } catch (err) {
@@ -4953,6 +4992,11 @@ body {
         const confirmPassword = document.getElementById('signup-confirm-password').value;
         const role = document.getElementById('signup-role').value;
         const chapter = document.getElementById('signup-chapter').value;
+
+        if (role === 'platform_admin') {
+          this.showAuthAlert('Platform Super Admin accounts cannot be created via Sign Up. Only one administrator account is allowed.', 'error');
+          return;
+        }
 
         if (password !== confirmPassword) {
           this.showAuthAlert('Passwords do not match. Please verify both password entries.', 'error');

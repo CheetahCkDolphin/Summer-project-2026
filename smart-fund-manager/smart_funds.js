@@ -994,7 +994,10 @@
       }
 
       const cleanRole = role || 'volunteer';
-      const cleanChapter = chapter || (cleanRole === 'platform_admin' ? 'Platform Headquarters' : 'Evergreen Bay Area Chapter');
+      if (cleanRole === 'platform_admin') {
+        throw new Error("Platform Super Admin accounts cannot be created via Sign Up. Only one Platform Super Admin account is permitted.");
+      }
+      const cleanChapter = chapter || 'Evergreen Bay Area Chapter';
       const cleanName = name.trim();
 
       const newUser = {
