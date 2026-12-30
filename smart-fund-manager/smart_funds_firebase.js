@@ -91,6 +91,21 @@
       } catch (e) {}
     },
 
+    async updateCurrentUserPassword(newPassword) {
+      const { auth, authMod } = await getServices();
+      if (!auth.currentUser) {
+        throw new Error('No active Firebase session.');
+      }
+      await authMod.updatePassword(auth.currentUser, newPassword);
+      return true;
+    },
+
+    async sendResetEmail(email) {
+      const { auth, authMod } = await getServices();
+      await authMod.sendPasswordResetEmail(auth, email.trim().toLowerCase());
+      return true;
+    },
+
     async ensureAuthenticatedForRead() {
       const { auth } = await getServices();
       return !!auth.currentUser;

@@ -774,6 +774,10 @@
   const SmartFunds = {
     state: loadState(),
 
+    saveState() {
+      saveState(this.state);
+    },
+
     resetToDefault() {
       this.state = getInitialDataset();
       saveState(this.state);

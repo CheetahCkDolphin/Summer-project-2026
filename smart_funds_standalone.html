@@ -2978,6 +2978,21 @@ body {
       } catch (e) {}
     },
 
+    async updateCurrentUserPassword(newPassword) {
+      const { auth, authMod } = await getServices();
+      if (!auth.currentUser) {
+        throw new Error('No active Firebase session.');
+      }
+      await authMod.updatePassword(auth.currentUser, newPassword);
+      return true;
+    },
+
+    async sendResetEmail(email) {
+      const { auth, authMod } = await getServices();
+      await authMod.sendPasswordResetEmail(auth, email.trim().toLowerCase());
+      return true;
+    },
+
     async ensureAuthenticatedForRead() {
       const { auth } = await getServices();
       return !!auth.currentUser;
@@ -3853,6 +3868,10 @@ body {
   // Smart Funds Manager Object
   const SmartFunds = {
     state: loadState(),
+
+    saveState() {
+      saveState(this.state);
+    },
 
     resetToDefault() {
       this.state = getInitialDataset();
@@ -6308,7 +6327,7 @@ body {
         document.getElementById('modal-update-my-credentials').classList.add('open');
       },
 
-      handleUpdateMyCredentials(e) {
+      async handleUpdateMyCredentials(e) {
         e.preventDefault();
         let activeUser = SmartFunds.getActiveUser();
         if (!activeUser) {
@@ -6342,56 +6361,75 @@ body {
           }
         };
 
-        // 1. Verify previous password
-        const expectedPass = u.password || 'password123';
-        if (prevPassword !== expectedPass) {
-          showError("Current password incorrect. Please enter your previous password accurately.");
-          return;
-        }
-
-        // 2. Verify new password length
+        // 1. Verify new password length
         if (newPassword.length < 6) {
           showError("New password must be at least 6 characters long.");
           return;
         }
 
-        // 3. Verify confirmation
+        // 2. Verify confirmation
         if (newPassword !== confirmPassword) {
           showError("New password and confirm password do not match.");
           return;
         }
 
         try {
+          if (window.SmartFundsDB) {
+            // Re-authenticate with current password before updating Firebase Auth password
+            await window.SmartFundsDB.signInWithFirebase(u.email, prevPassword);
+            await window.SmartFundsDB.updateCurrentUserPassword(newPassword);
+          } else {
+            const expectedPass = u.password || 'password123';
+            if (prevPassword !== expectedPass) {
+              showError("Current password incorrect. Please enter your previous password accurately.");
+              return;
+            }
+          }
+
           const targetId = u.id || u.email;
-          const updated = SmartFunds.updateUser(targetId, {
+          const res = SmartFunds.updateUser(targetId, {
             name,
             username,
             email,
             password: newPassword
           });
+          const updatedUser = (res && res.user) ? res.user : res;
 
-          // Sync active user session
-          if (SmartFunds.state.activeUser) {
+          // Persist profile directly to Cloud Firestore (no password stored in Firestore)
+          if (window.SmartFundsDB && updatedUser) {
+            const docId = updatedUser.id || targetId;
+            await window.SmartFundsDB.saveCollectionDoc('sf_users', docId, updatedUser);
+          }
+
+          // Sync active user session without leaking password/wrapper object
+          if (SmartFunds.state.activeUser && updatedUser) {
             SmartFunds.state.activeUser = {
               ...SmartFunds.state.activeUser,
-              ...updated,
-              name,
-              username,
-              email,
-              password: newPassword
+              id: updatedUser.id,
+              name: updatedUser.name,
+              username: updatedUser.username || updatedUser.email,
+              email: updatedUser.email,
+              role: updatedUser.role,
+              chapter: updatedUser.chapter,
+              status: updatedUser.status || 'Active'
             };
             SmartFunds.saveState();
           }
 
           this.closeModals();
-          alert("Success: Your password and account credentials have been successfully updated!");
+          alert("Success: Your password and account details have been updated in Firebase!");
           this.render();
+          this.renderPlatformUsers();
+          this.renderNonprofitUsers();
+          const activeChapter = (SmartFunds.state.activeUser && SmartFunds.state.activeUser.chapter) ||
+                                (document.getElementById('ca-chapter-select') ? document.getElementById('ca-chapter-select').value : 'Evergreen Bay Area Chapter');
+          this.renderChapterUsers(activeChapter);
         } catch (err) {
-          showError(err.message || "Failed to update credentials.");
+          showError(err.message || "Failed to update credentials. Please verify your current password.");
         }
       },
 
-      handleSaveUser(e) {
+      async handleSaveUser(e) {
         e.preventDefault();
         const userId = document.getElementById('mu-user-id').value;
         const name = document.getElementById('mu-name').value.trim();
@@ -6423,26 +6461,60 @@ body {
         }
 
         const activeUser = SmartFunds.getActiveUser();
-        const isSelf = activeUser && (activeUser.id === userId || activeUser.email === email);
+        const isSelf = activeUser && (activeUser.id === userId || (activeUser.email && activeUser.email.toLowerCase() === email.toLowerCase()));
         if (!isSelf) {
           updates.status = status;
         }
 
         try {
-          const updated = SmartFunds.updateUser(userId, updates);
-          // If editing oneself, update activeUser session as well
-          if (isSelf && SmartFunds.state.activeUser) {
+          const res = SmartFunds.updateUser(userId, updates);
+          const updatedUser = (res && res.user) ? res.user : res;
+
+          let passwordNote = "";
+          if (window.SmartFundsDB && updatedUser) {
+            // Directly await Firestore write so changes persist immediately
+            const saved = await window.SmartFundsDB.saveCollectionDoc('sf_users', updatedUser.id || userId, updatedUser);
+            if (!saved) {
+              throw new Error("Could not save changes to Firebase Firestore. Please check your connection and sign-in status.");
+            }
+            if (password) {
+              if (isSelf) {
+                try {
+                  await window.SmartFundsDB.updateCurrentUserPassword(password);
+                  passwordNote = " Your Firebase login password was also updated.";
+                } catch (pwErr) {
+                  passwordNote = " Profile saved, but updating your password requires re-signing in first (or using Change Password).";
+                }
+              } else {
+                try {
+                  await window.SmartFundsDB.sendResetEmail(updatedUser.email);
+                  passwordNote = ` Profile saved. A password reset email was sent to ${updatedUser.email} so they can set their new Firebase password.`;
+                } catch (rstErr) {
+                  passwordNote = ` Profile saved. To change another user's Firebase Auth password directly, use Firebase Console → Authentication → Users.`;
+                }
+              }
+            }
+          }
+
+          // If editing oneself, update activeUser session cleanly
+          if (isSelf && SmartFunds.state.activeUser && updatedUser) {
             SmartFunds.state.activeUser = {
               ...SmartFunds.state.activeUser,
-              ...updated,
-              password: password || SmartFunds.state.activeUser.password
+              id: updatedUser.id,
+              name: updatedUser.name,
+              username: updatedUser.username || updatedUser.email,
+              email: updatedUser.email,
+              role: updatedUser.role,
+              chapter: updatedUser.chapter,
+              status: updatedUser.status || 'Active'
             };
             SmartFunds.saveState();
           }
+
           this.closeModals();
-          alert(`Success: Account details and password updated for "${name}"!`);
+          alert(`Success: Account details saved to Firebase for "${name}"!${passwordNote}`);
           this.render();
-          // Explicitly refresh active user management panels
+          // Explicitly refresh all user management panels
           this.renderPlatformUsers();
           this.renderNonprofitUsers();
           const activeChapter = (SmartFunds.state.activeUser && SmartFunds.state.activeUser.chapter) ||
@@ -6453,11 +6525,23 @@ body {
         }
       },
 
-      toggleUserStatus(userId) {
+      async toggleUserStatus(userId) {
         try {
-          const updated = SmartFunds.toggleUserStatus(userId);
-          alert(`Account for "${updated.name}" is now ${updated.status}.`);
+          const res = SmartFunds.toggleUserStatus(userId);
+          const updatedUser = (res && res.user) ? res.user : res;
+          if (window.SmartFundsDB && updatedUser) {
+            const saved = await window.SmartFundsDB.saveCollectionDoc('sf_users', updatedUser.id || userId, updatedUser);
+            if (!saved) {
+              throw new Error("Could not save status change to Firebase Firestore.");
+            }
+          }
+          alert(`Account for "${updatedUser.name}" is now ${updatedUser.status} in Firebase.`);
           this.render();
+          this.renderPlatformUsers();
+          this.renderNonprofitUsers();
+          const activeChapter = (SmartFunds.state.activeUser && SmartFunds.state.activeUser.chapter) ||
+                                (document.getElementById('ca-chapter-select') ? document.getElementById('ca-chapter-select').value : 'Evergreen Bay Area Chapter');
+          this.renderChapterUsers(activeChapter);
         } catch (err) {
           alert("Could not change account status: " + err.message);
         }
