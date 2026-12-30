@@ -542,5 +542,167 @@ class TestSmartFundsManager(unittest.TestCase):
         inst.do_POST()
         inst.send_response.assert_called_with(400)
 
+    def test_login_inactive_user_rejected(self):
+        """Tests that deactivated (Inactive) user cannot log in and gets a 403."""
+        handler_class = server.NoCacheHTTPRequestHandler
+        # Deactivate u-shasta
+        u = next(user for user in server.FUNDS_STORE["users"] if user["id"] == "u-shasta")
+        u["status"] = "Inactive"
+
+        payload = json.dumps({
+            "identifier": "shasta@chiraghope.org",
+            "password": "password123"
+        }).encode('utf-8')
+
+        inst = handler_class.__new__(handler_class)
+        inst.command = 'POST'
+        inst.path = '/api/funds/login'
+        inst.headers = {'Content-Length': str(len(payload))}
+        inst.rfile = io.BytesIO(payload)
+        inst.wfile = io.BytesIO()
+        inst.send_response = MagicMock()
+        inst.send_header = MagicMock()
+        inst.end_headers = MagicMock()
+
+        inst.do_POST()
+        inst.send_response.assert_called_with(403)
+        res = json.loads(inst.wfile.getvalue().decode('utf-8'))
+        self.assertIn("inactive", res["error"].lower())
+
+    def test_update_user_and_toggle_status_api(self):
+        """Tests updating user credentials and toggling active/inactive status via API."""
+        handler_class = server.NoCacheHTTPRequestHandler
+
+        # 1. Update user
+        payload = json.dumps({
+            "id": "u-shasta",
+            "name": "Shasta Mudda Updated",
+            "username": "shasta.lead",
+            "password": "newpassword456"
+        }).encode('utf-8')
+
+        inst = handler_class.__new__(handler_class)
+        inst.command = 'POST'
+        inst.path = '/api/funds/update_user'
+        inst.headers = {'Content-Length': str(len(payload))}
+        inst.rfile = io.BytesIO(payload)
+        inst.wfile = io.BytesIO()
+        inst.send_response = MagicMock()
+        inst.send_header = MagicMock()
+        inst.end_headers = MagicMock()
+
+        inst.do_POST()
+        inst.send_response.assert_called_with(200)
+
+        u = next(user for user in server.FUNDS_STORE["users"] if user["id"] == "u-shasta")
+        self.assertEqual(u["name"], "Shasta Mudda Updated")
+        self.assertEqual(u["username"], "shasta.lead")
+        self.assertEqual(u["password"], "newpassword456")
+
+        # 2. Toggle status
+        toggle_payload = json.dumps({"id": "u-shasta"}).encode('utf-8')
+        inst2 = handler_class.__new__(handler_class)
+        inst2.command = 'POST'
+        inst2.path = '/api/funds/toggle_user_status'
+        inst2.headers = {'Content-Length': str(len(toggle_payload))}
+        inst2.rfile = io.BytesIO(toggle_payload)
+        inst2.wfile = io.BytesIO()
+        inst2.send_response = MagicMock()
+        inst2.send_header = MagicMock()
+        inst2.end_headers = MagicMock()
+
+        inst2.do_POST()
+        inst2.send_response.assert_called_with(200)
+        self.assertEqual(u["status"], "Inactive")
+
+    def test_entity_creation_provisions_credentials(self):
+        """Tests that add_volunteer, create_chapter, and create_organization provision credentials."""
+        handler_class = server.NoCacheHTTPRequestHandler
+
+        # Add volunteer with credentials
+        v_payload = json.dumps({
+            "name": "Kavya Rao",
+            "chapter": "Evergreen Bay Area Chapter",
+            "email": "kavya@evergreen.org",
+            "username": "kavya.rao",
+            "password": "kavyapassword"
+        }).encode('utf-8')
+
+        inst = handler_class.__new__(handler_class)
+        inst.command = 'POST'
+        inst.path = '/api/funds/add_volunteer'
+        inst.headers = {'Content-Length': str(len(v_payload))}
+        inst.rfile = io.BytesIO(v_payload)
+        inst.wfile = io.BytesIO()
+        inst.send_response = MagicMock()
+        inst.send_header = MagicMock()
+        inst.end_headers = MagicMock()
+
+        inst.do_POST()
+        inst.send_response.assert_called_with(200)
+
+        kavya_user = next((user for user in server.FUNDS_STORE["users"] if user["username"] == "kavya.rao"), None)
+        self.assertIsNotNone(kavya_user)
+        self.assertEqual(kavya_user["role"], "volunteer")
+        self.assertEqual(kavya_user["status"], "Active")
+
+        # Create chapter with admin
+        c_payload = json.dumps({
+            "name": "Dallas Chapter",
+            "location": "Texas",
+            "initialTarget": 5000.0,
+            "adminName": "Dallas Lead",
+            "adminUsername": "admin@dallas.org",
+            "adminPassword": "dallaspassword"
+        }).encode('utf-8')
+
+        inst2 = handler_class.__new__(handler_class)
+        inst2.command = 'POST'
+        inst2.path = '/api/funds/create_chapter'
+        inst2.headers = {'Content-Length': str(len(c_payload))}
+        inst2.rfile = io.BytesIO(c_payload)
+        inst2.wfile = io.BytesIO()
+        inst2.send_response = MagicMock()
+        inst2.send_header = MagicMock()
+        inst2.end_headers = MagicMock()
+
+        inst2.do_POST()
+        inst2.send_response.assert_called_with(200)
+
+        dallas_admin = next((user for user in server.FUNDS_STORE["users"] if user["username"] == "admin@dallas.org"), None)
+        self.assertIsNotNone(dallas_admin)
+        self.assertEqual(dallas_admin["role"], "chapter_admin")
+        self.assertEqual(dallas_admin["chapter"], "Dallas Chapter")
+
+        # Create organization with admin
+        org_payload = json.dumps({
+            "name": "Care For Kids",
+            "ein": "12-3456789",
+            "location": "Chicago, IL",
+            "contactEmail": "contact@careforkids.org",
+            "cause": "Youth Welfare",
+            "adminName": "Executive Lead",
+            "adminUsername": "exec@careforkids.org",
+            "adminPassword": "execpassword"
+        }).encode('utf-8')
+
+        inst3 = handler_class.__new__(handler_class)
+        inst3.command = 'POST'
+        inst3.path = '/api/funds/create_organization'
+        inst3.headers = {'Content-Length': str(len(org_payload))}
+        inst3.rfile = io.BytesIO(org_payload)
+        inst3.wfile = io.BytesIO()
+        inst3.send_response = MagicMock()
+        inst3.send_header = MagicMock()
+        inst3.end_headers = MagicMock()
+
+        inst3.do_POST()
+        inst3.send_response.assert_called_with(200)
+
+        care_admin = next((user for user in server.FUNDS_STORE["users"] if user["username"] == "exec@careforkids.org"), None)
+        self.assertIsNotNone(care_admin)
+        self.assertEqual(care_admin["role"], "nonprofit_admin")
+        self.assertEqual(care_admin["organization"], "Care For Kids")
+
 if __name__ == '__main__':
     unittest.main()

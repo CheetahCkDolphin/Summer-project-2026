@@ -1,0 +1,551 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: admins
+// Document ID: Firebase Auth UID ({adminId})
+// Purpose: Server/console-managed allowlist of portal administrators.
+//   Clients may only read their own document to check admin status.
+//   All client writes and list operations are denied.
+//
+// Collection: users
+// Document ID: Firebase Auth UID ({userId})
+// Fields:
+//   - uid: string (required, immutable) - Must equal userId (and request.auth.uid on owner create)
+//   - name: string (required, 1..120 chars) - User's display name
+//   - email: string (required, immutable, 3..254 chars) - Valid email; must match request.auth.token.email on create when present
+//   - role: string (required) - Enum: 'Orator / Competitor', 'Speech Coach', 'Tournament Judge' (profile label, not an authorization role)
+//   - authProvider: string (required, immutable) - Enum: 'password', 'google'
+//   - status: string (optional, default 'active') - Enum: 'active', 'disabled' (only admins may modify)
+//   - createdAt: timestamp (required, immutable) - Document creation timestamp
+//   - updatedAt: timestamp (optional) - Last profile update timestamp
+//
+// Collection: activities
+// Document ID: Auto-generated or client-assigned ({activityId})
+// Purpose: Append-only audit/activity log readable only by administrators.
+// Fields:
+//   - uid: string (required, 1..128 chars) - Acting user's UID (must match request.auth.uid for non-admins)
+//   - userEmail: string (required, 0..254 chars) - User email snapshot
+//   - userName: string (required, 0..120 chars) - User display name snapshot
+//   - action: string (required, 1..80 chars) - Action identifier/label
+//   - details: string (required, 0..300 chars) - Human-readable action details
+//   - createdAt: timestamp (required) - Activity timestamp
+//
+// Smart Funds Manager Collections (isolated under sf_*):
+//   Note: All sf_* collections require Firebase Auth (isAuthenticated()).
+//   No unauthenticated public access is permitted.
+//
+// Collection: sf_meta
+// Document ID: {docId} (e.g., 'config')
+// Purpose: Smart Funds Manager metadata / configuration document.
+//   Authenticated users may get and write (password fields forbidden, max 50 keys).
+//
+// Collection: sf_organizations
+// Document ID: {orgId}
+// Fields: id, name (required), ein, headquarters, location, contactEmail,
+//   cause, status, foundedYear, description, updatedAt
+//
+// Collection: sf_users
+// Document ID: {userId}
+// Fields: id, authUid, name (required), email, username, role (required, enum:
+//   'platform_admin' | 'nonprofit_admin' | 'chapter_admin' | 'volunteer'),
+//   chapter, organization, status (required, enum: 'Active' | 'Inactive'),
+//   createdAt, updatedAt
+//   SECURITY: 'password' and 'password_hash' fields are explicitly forbidden.
+//
+// Collection: sf_chapters
+// Document ID: {chapterId}
+// Fields: id, name (required), location, organization, raised, withdrawals,
+//   balance (may be negative for bridge funding), initialTarget, updatedAt
+//
+// Collection: sf_projects
+// Document ID: {projectId}
+// Fields: id, name (required), chapter, organization, target, raised,
+//   withdrawn, status, progress (0..100), description, notes, updatedAt
+//
+// Collection: sf_volunteers
+// Document ID: {volunteerId}
+// Fields: id, name (required), tabName, chapter, organization, email,
+//   assignments (list, max 200 items), updatedAt
+//
+// Collection: sf_transactions
+// Document ID: {txId}
+// Fields: id, date, type (required, enum: 'donation' | 'withdrawal'),
+//   volunteer, chapter, project, amount (required, 0..1e9), donor, purpose,
+//   notes, updatedAt
+//
+// All other paths are denied by default.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if user owns the resource (for user-owned documents)
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user is a portal administrator
+    // Checks trusted custom claim first to avoid an unnecessary document read
+    function isAdmin() {
+      return isAuthenticated() &&
+             (('admin' in request.auth.token && request.auth.token.admin == true) ||
+              exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // Verify required fields exist on the resulting document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Verify the resulting document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Verify only the specified fields changed on update
+    function onlyAffectedFields(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // Validate string type and length bounds
+    function isValidString(val, minLen, maxLen) {
+      return val is string &&
+        val.size() >= minLen &&
+        val.size() <= maxLen;
+    }
+
+    // Validate email format and length bounds
+    function isValidEmail(email) {
+      return isValidString(email, 3, 254) &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Ensure email matches the authenticated user's token email when present
+    function isEmailMatchingToken(email) {
+      return !('email' in request.auth.token) ||
+        !(request.auth.token.email is string) ||
+        email.lower() == request.auth.token.email.lower();
+    }
+
+    // Validate allowed Smart Speech Agent user profile roles
+    function isValidRole(role) {
+      return role is string &&
+        role in ['Orator / Competitor', 'Speech Coach', 'Tournament Judge'];
+    }
+
+    // Validate allowed authentication providers
+    function isValidAuthProvider(provider) {
+      return provider is string &&
+        provider in ['password', 'google'];
+    }
+
+    // Validate allowed account status values
+    function isValidStatus(status) {
+      return status is string &&
+        status in ['active', 'disabled'];
+    }
+
+    // Validate optional string type and length bounds
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isValidString(data[field], minLen, maxLen);
+    }
+
+    // Validate optional number type and range bounds
+    function isValidOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) ||
+        (data[field] is number &&
+         data[field] >= minVal &&
+         data[field] <= maxVal);
+    }
+
+    // Validate optional email (allows empty string for blank form fields)
+    function isValidOptionalEmail(data, field) {
+      return !(field in data) ||
+        data[field] == '' ||
+        isValidEmail(data[field]);
+    }
+
+    // Validate timestamp or bounded date string
+    function isValidTimestampOrDateString(val) {
+      return val is timestamp || isValidString(val, 0, 40);
+    }
+
+    // Validate allowed Smart Funds Manager roles
+    function isValidSfRole(role) {
+      return role is string &&
+        role in ['platform_admin', 'nonprofit_admin', 'chapter_admin', 'volunteer'];
+    }
+
+    // Validate allowed Smart Funds Manager account statuses
+    function isValidSfStatus(status) {
+      return status is string &&
+        status in ['Active', 'Inactive'];
+    }
+
+    // Validate allowed Smart Funds Manager transaction types
+    function isValidTxType(txType) {
+      return txType is string &&
+        txType in ['donation', 'withdrawal'];
+    }
+
+    // ===============================================================
+    // Domain Validators (Called on both create and update)
+    // ===============================================================
+
+    function isValidUser(data, userId) {
+      return hasOnlyAllowedFields([
+               'uid',
+               'name',
+               'email',
+               'role',
+               'authProvider',
+               'status',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             hasRequiredFields([
+               'uid',
+               'name',
+               'email',
+               'role',
+               'authProvider',
+               'createdAt'
+             ]) &&
+             data.uid is string &&
+             data.uid == userId &&
+             isValidString(data.name, 1, 120) &&
+             isValidEmail(data.email) &&
+             isValidRole(data.role) &&
+             isValidAuthProvider(data.authProvider) &&
+             (!('status' in data) || isValidStatus(data.status)) &&
+             data.createdAt is timestamp &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidActivity(data) {
+      return hasOnlyAllowedFields([
+               'uid',
+               'userEmail',
+               'userName',
+               'action',
+               'details',
+               'createdAt'
+             ]) &&
+             hasRequiredFields([
+               'uid',
+               'userEmail',
+               'userName',
+               'action',
+               'details',
+               'createdAt'
+             ]) &&
+             isValidString(data.uid, 1, 128) &&
+             isValidString(data.userEmail, 0, 254) &&
+             isValidString(data.userName, 0, 120) &&
+             isValidString(data.action, 1, 80) &&
+             isValidString(data.details, 0, 300) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidSfMeta(data) {
+      return data is map &&
+             data.keys().size() <= 50 &&
+             !('password' in data) &&
+             !('password_hash' in data) &&
+             (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
+    }
+
+    function isValidSfOrganization(data) {
+      return hasOnlyAllowedFields([
+               'id',
+               'name',
+               'ein',
+               'headquarters',
+               'location',
+               'contactEmail',
+               'cause',
+               'status',
+               'foundedYear',
+               'description',
+               'updatedAt'
+             ]) &&
+             hasRequiredFields(['name']) &&
+             isValidOptionalString(data, 'id', 1, 128) &&
+             isValidString(data.name, 1, 200) &&
+             isValidOptionalString(data, 'ein', 0, 40) &&
+             isValidOptionalString(data, 'headquarters', 0, 200) &&
+             isValidOptionalString(data, 'location', 0, 200) &&
+             isValidOptionalEmail(data, 'contactEmail') &&
+             isValidOptionalString(data, 'cause', 0, 200) &&
+             isValidOptionalString(data, 'status', 0, 60) &&
+             isValidOptionalNumber(data, 'foundedYear', 1800, 2100) &&
+             isValidOptionalString(data, 'description', 0, 2000) &&
+             (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
+    }
+
+    function isValidSfUser(data) {
+      return hasOnlyAllowedFields([
+               'id',
+               'authUid',
+               'name',
+               'email',
+               'username',
+               'role',
+               'chapter',
+               'organization',
+               'status',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             hasRequiredFields(['name', 'role', 'status']) &&
+             !('password' in data) &&
+             !('password_hash' in data) &&
+             isValidOptionalString(data, 'id', 1, 128) &&
+             isValidOptionalString(data, 'authUid', 0, 128) &&
+             isValidString(data.name, 1, 200) &&
+             isValidOptionalEmail(data, 'email') &&
+             isValidOptionalString(data, 'username', 0, 254) &&
+             isValidSfRole(data.role) &&
+             isValidOptionalString(data, 'chapter', 0, 200) &&
+             isValidOptionalString(data, 'organization', 0, 200) &&
+             isValidSfStatus(data.status) &&
+             (!('createdAt' in data) || isValidTimestampOrDateString(data.createdAt)) &&
+             (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
+    }
+
+    function isValidSfChapter(data) {
+      return hasOnlyAllowedFields([
+               'id',
+               'name',
+               'location',
+               'organization',
+               'raised',
+               'withdrawals',
+               'balance',
+               'initialTarget',
+               'updatedAt'
+             ]) &&
+             hasRequiredFields(['name']) &&
+             isValidOptionalString(data, 'id', 1, 128) &&
+             isValidString(data.name, 1, 200) &&
+             isValidOptionalString(data, 'location', 0, 200) &&
+             isValidOptionalString(data, 'organization', 0, 200) &&
+             isValidOptionalNumber(data, 'raised', 0, 1000000000) &&
+             isValidOptionalNumber(data, 'withdrawals', 0, 1000000000) &&
+             isValidOptionalNumber(data, 'balance', -1000000000, 1000000000) &&
+             isValidOptionalNumber(data, 'initialTarget', 0, 1000000000) &&
+             (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
+    }
+
+    function isValidSfProject(data) {
+      return hasOnlyAllowedFields([
+               'id',
+               'name',
+               'chapter',
+               'organization',
+               'target',
+               'raised',
+               'withdrawn',
+               'status',
+               'progress',
+               'description',
+               'notes',
+               'updatedAt'
+             ]) &&
+             hasRequiredFields(['name']) &&
+             isValidOptionalString(data, 'id', 1, 128) &&
+             isValidString(data.name, 1, 300) &&
+             isValidOptionalString(data, 'chapter', 0, 200) &&
+             isValidOptionalString(data, 'organization', 0, 200) &&
+             isValidOptionalNumber(data, 'target', 0, 1000000000) &&
+             isValidOptionalNumber(data, 'raised', 0, 1000000000) &&
+             isValidOptionalNumber(data, 'withdrawn', 0, 1000000000) &&
+             isValidOptionalString(data, 'status', 0, 80) &&
+             isValidOptionalNumber(data, 'progress', 0, 100) &&
+             isValidOptionalString(data, 'description', 0, 2000) &&
+             isValidOptionalString(data, 'notes', 0, 2000) &&
+             (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
+    }
+
+    function isValidSfVolunteer(data) {
+      return hasOnlyAllowedFields([
+               'id',
+               'name',
+               'tabName',
+               'chapter',
+               'organization',
+               'email',
+               'assignments',
+               'updatedAt'
+             ]) &&
+             hasRequiredFields(['name']) &&
+             isValidOptionalString(data, 'id', 1, 128) &&
+             isValidString(data.name, 1, 200) &&
+             isValidOptionalString(data, 'tabName', 0, 200) &&
+             isValidOptionalString(data, 'chapter', 0, 200) &&
+             isValidOptionalString(data, 'organization', 0, 200) &&
+             isValidOptionalEmail(data, 'email') &&
+             (!('assignments' in data) || (data.assignments is list && data.assignments.size() <= 200)) &&
+             (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
+    }
+
+    function isValidSfTransaction(data) {
+      return hasOnlyAllowedFields([
+               'id',
+               'date',
+               'type',
+               'volunteer',
+               'chapter',
+               'project',
+               'amount',
+               'donor',
+               'purpose',
+               'notes',
+               'updatedAt'
+             ]) &&
+             hasRequiredFields(['type', 'amount']) &&
+             isValidOptionalString(data, 'id', 1, 128) &&
+             (!('date' in data) || isValidTimestampOrDateString(data.date)) &&
+             isValidTxType(data.type) &&
+             isValidOptionalString(data, 'volunteer', 0, 200) &&
+             isValidOptionalString(data, 'chapter', 0, 200) &&
+             isValidOptionalString(data, 'project', 0, 300) &&
+             (data.amount is number && data.amount >= 0 && data.amount <= 1000000000) &&
+             isValidOptionalString(data, 'donor', 0, 300) &&
+             isValidOptionalString(data, 'purpose', 0, 500) &&
+             isValidOptionalString(data, 'notes', 0, 2000) &&
+             (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /admins/{adminId} {
+      // Signed-in users may only check their own admin document
+      allow get: if isOwner(adminId);
+
+      // Admins are provisioned exclusively via Firebase Console or Admin SDK
+      allow list, create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      // Users can read their own profile; admins can read any profile
+      allow get: if isOwner(userId) || isAdmin();
+
+      // Only admins can enumerate users (protects PII from regular users)
+      allow list: if isAdmin();
+
+      // Only the owning authenticated user can create their profile document;
+      // status, if supplied on create, must be 'active'
+      allow create: if isOwner(userId) &&
+                       isValidUser(request.resource.data, userId) &&
+                       request.resource.data.uid == request.auth.uid &&
+                       isEmailMatchingToken(request.resource.data.email) &&
+                       (!('status' in request.resource.data) ||
+                        request.resource.data.status == 'active');
+
+      // Both owner and admin updates must pass full schema validation.
+      // Owners may update only name, role, updatedAt (cannot alter status or immutable fields).
+      // Admins may update name, role, status, updatedAt (immutable fields remain protected).
+      allow update: if isValidUser(request.resource.data, userId) &&
+                       (
+                         (isOwner(userId) &&
+                          onlyAffectedFields(['name', 'role', 'updatedAt'])) ||
+                         (isAdmin() &&
+                          onlyAffectedFields(['name', 'role', 'status', 'updatedAt']))
+                       );
+
+      // Only admins can delete user documents
+      allow delete: if isAdmin();
+    }
+
+    match /activities/{activityId} {
+      // Only admins can read or query activity logs
+      allow get, list: if isAdmin();
+
+      // Authenticated users may log activities tied to their own UID;
+      // admins may also log activities referencing target user info
+      allow create: if isAuthenticated() &&
+                       isValidActivity(request.resource.data) &&
+                       (request.resource.data.uid == request.auth.uid || isAdmin());
+
+      // Audit logs are immutable (append-only)
+      allow update, delete: if false;
+    }
+
+    // ===============================================================
+    // Smart Funds Manager Collections (sf_*)
+    // ===============================================================
+
+    match /sf_meta/{docId} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create, update: if isAuthenticated() &&
+                               isValidSfMeta(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+
+    match /sf_organizations/{orgId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() &&
+                               isValidSfOrganization(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+
+    match /sf_users/{userId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() &&
+                               isValidSfUser(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+
+    match /sf_chapters/{chapterId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() &&
+                               isValidSfChapter(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+
+    match /sf_projects/{projectId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() &&
+                               isValidSfProject(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+
+    match /sf_volunteers/{volunteerId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() &&
+                               isValidSfVolunteer(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+
+    match /sf_transactions/{txId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() &&
+                               isValidSfTransaction(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+
+    // Default deny all other reads and writes across all collections/subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

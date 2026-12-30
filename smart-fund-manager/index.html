@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Funds Manager - Chirag Hope</title>
-  <link rel="stylesheet" href="smart_funds.css?v=1">
+  <link rel="stylesheet" href="smart_funds.css?v=2">
 </head>
 <body>
   <div class="sf-app-container">
@@ -61,8 +61,8 @@
       </div>
     </header>
 
-    <!-- Sub-Navbar for Quick Persona Tabs (Shown when logged in) -->
-    <nav id="sf-role-nav" class="sf-nav-bar" style="display: none;">
+    <!-- Sub-Navbar for Quick Persona Tabs (Always accessible) -->
+    <nav id="sf-role-nav" class="sf-nav-bar" style="display: flex;">
       <div class="sf-nav-tabs">
         <button class="sf-nav-tab" data-target="volunteer-view" id="tab-volunteer">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -149,41 +149,6 @@
           <button type="submit" class="sf-btn sf-btn-primary" style="width: 100%; margin-top: 0.75rem; font-weight: 700; padding: 0.75rem;">
             Sign In to Dashboard
           </button>
-
-          <!-- 1-Click Quick Demo Credentials Helper -->
-          <div class="sf-demo-section">
-            <div class="sf-demo-title">Quick Demo Credentials (1-Click Fill)</div>
-            <div class="sf-demo-chips">
-              <button type="button" class="sf-demo-chip" onclick="app.fillDemoCredentials('volunteer')" title="Shasta Mudda (Volunteer)">
-                <span class="sf-demo-chip-icon">🤝</span>
-                <div>
-                  <div>Shasta Mudda</div>
-                  <div class="sf-demo-chip-role">Volunteer</div>
-                </div>
-              </button>
-              <button type="button" class="sf-demo-chip" onclick="app.fillDemoCredentials('chapter_admin')" title="Evergreen Chapter Admin">
-                <span class="sf-demo-chip-icon">🏛️</span>
-                <div>
-                  <div>Evergreen Admin</div>
-                  <div class="sf-demo-chip-role">Chapter Admin</div>
-                </div>
-              </button>
-              <button type="button" class="sf-demo-chip" onclick="app.fillDemoCredentials('nonprofit_admin')" title="Chirag Hope Executive Admin">
-                <span class="sf-demo-chip-icon">🌐</span>
-                <div>
-                  <div>Chirag Hope Exec</div>
-                  <div class="sf-demo-chip-role">Non-Profit Admin</div>
-                </div>
-              </button>
-              <button type="button" class="sf-demo-chip" onclick="app.fillDemoCredentials('platform_admin')" title="Smart Funds Platform Super Admin">
-                <span class="sf-demo-chip-icon">⚡</span>
-                <div>
-                  <div>Platform Admin</div>
-                  <div class="sf-demo-chip-role">Platform Super Admin</div>
-                </div>
-              </button>
-            </div>
-          </div>
         </form>
 
         <!-- ============================================================= -->
@@ -303,109 +268,161 @@
         </div>
       </div>
 
-      <!-- Volunteer KPI Cards -->
-      <div class="sf-kpi-grid">
-        <div class="sf-kpi-card kpi-raised">
-          <div class="sf-kpi-header">
-            <span class="sf-kpi-label">Raised by Me</span>
-            <span class="sf-kpi-icon">💰</span>
+      <!-- Portal Tabs: Projects/Operations vs Account Management -->
+      <div class="sf-portal-tab-bar">
+        <button class="sf-portal-tab active" id="volunteer-tab-btn-ops" onclick="app.switchPortalSubTab('volunteer', 'ops')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          🎯 My Projects & Fundraising
+        </button>
+        <button class="sf-portal-tab" id="volunteer-tab-btn-users" onclick="app.switchPortalSubTab('volunteer', 'users')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          🛡️ My Account Credentials & Security
+        </button>
+      </div>
+
+      <!-- TAB PANEL 1: OPERATIONS & COMMITMENTS -->
+      <div id="volunteer-panel-ops" class="sf-tab-panel">
+        <!-- Volunteer KPI Cards -->
+        <div class="sf-kpi-grid">
+          <div class="sf-kpi-card kpi-raised">
+            <div class="sf-kpi-header">
+              <span class="sf-kpi-label">Raised by Me</span>
+              <span class="sf-kpi-icon">💰</span>
+            </div>
+            <div id="v-kpi-raised" class="sf-kpi-value">$8,810.00</div>
+            <div class="sf-kpi-footer">Personal funds raised to date</div>
           </div>
-          <div id="v-kpi-raised" class="sf-kpi-value">$8,810.00</div>
-          <div class="sf-kpi-footer">Personal funds raised to date</div>
+
+          <div class="sf-kpi-card kpi-target">
+            <div class="sf-kpi-header">
+              <span class="sf-kpi-label">Target to Raise</span>
+              <span class="sf-kpi-icon">🎯</span>
+            </div>
+            <div id="v-kpi-target" class="sf-kpi-value">$8,810.00</div>
+            <div class="sf-kpi-footer">Total fundraising commitment</div>
+          </div>
+
+          <div class="sf-kpi-card kpi-remaining">
+            <div class="sf-kpi-header">
+              <span class="sf-kpi-label">To Be Raised</span>
+              <span class="sf-kpi-icon">⏳</span>
+            </div>
+            <div id="v-kpi-remaining" class="sf-kpi-value">$0.00</div>
+            <div class="sf-kpi-footer">Remaining gap to reach target</div>
+          </div>
+
+          <div class="sf-kpi-card kpi-withdrawn">
+            <div class="sf-kpi-header">
+              <span class="sf-kpi-label">Withdrawn for Projects</span>
+              <span class="sf-kpi-icon">📤</span>
+            </div>
+            <div id="v-kpi-withdrawn" class="sf-kpi-value">$6,810.00</div>
+            <div class="sf-kpi-footer">Disbursed for project execution</div>
+          </div>
+
+          <div class="sf-kpi-card kpi-balance">
+            <div class="sf-kpi-header">
+              <span class="sf-kpi-label">Net Available Balance</span>
+              <span class="sf-kpi-icon">🏦</span>
+            </div>
+            <div id="v-kpi-balance" class="sf-kpi-value">$2,000.00</div>
+            <div class="sf-kpi-footer">Available to withdraw/spend</div>
+          </div>
         </div>
 
-        <div class="sf-kpi-card kpi-target">
-          <div class="sf-kpi-header">
-            <span class="sf-kpi-label">Target to Raise</span>
-            <span class="sf-kpi-icon">🎯</span>
+        <!-- Assigned Projects Table -->
+        <div class="sf-section">
+          <div class="sf-section-header">
+            <h2 class="sf-section-title">
+              <span>📋 My Project Commitments & Progress</span>
+            </h2>
+            <span style="font-size: 0.8rem; color: var(--text-secondary);">
+              Source: Evergreen Bay Area Chapter Youth Members Sheet
+            </span>
           </div>
-          <div id="v-kpi-target" class="sf-kpi-value">$8,810.00</div>
-          <div class="sf-kpi-footer">Total fundraising commitment</div>
+
+          <div class="sf-table-responsive">
+            <table class="sf-table" id="volunteer-projects-table">
+              <thead>
+                <tr>
+                  <th>Project Name</th>
+                  <th>My Target</th>
+                  <th>Raised by Me</th>
+                  <th>To Be Raised</th>
+                  <th>Withdrawn</th>
+                  <th>Balance</th>
+                  <th>Execution Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="volunteer-projects-tbody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        <div class="sf-kpi-card kpi-remaining">
-          <div class="sf-kpi-header">
-            <span class="sf-kpi-label">To Be Raised</span>
-            <span class="sf-kpi-icon">⏳</span>
+        <!-- Recent Transactions / Withdrawals Log -->
+        <div class="sf-section">
+          <div class="sf-section-header">
+            <h2 class="sf-section-title">
+              <span>📝 My Recent Activity & Disbursements Log</span>
+            </h2>
           </div>
-          <div id="v-kpi-remaining" class="sf-kpi-value">$0.00</div>
-          <div class="sf-kpi-footer">Remaining gap to reach target</div>
-        </div>
-
-        <div class="sf-kpi-card kpi-withdrawn">
-          <div class="sf-kpi-header">
-            <span class="sf-kpi-label">Withdrawn for Projects</span>
-            <span class="sf-kpi-icon">📤</span>
+          <div class="sf-table-responsive">
+            <table class="sf-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Project</th>
+                  <th>Amount</th>
+                  <th>Details / Vendor Purpose</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="volunteer-transactions-tbody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
           </div>
-          <div id="v-kpi-withdrawn" class="sf-kpi-value">$6,810.00</div>
-          <div class="sf-kpi-footer">Disbursed for project execution</div>
-        </div>
-
-        <div class="sf-kpi-card kpi-balance">
-          <div class="sf-kpi-header">
-            <span class="sf-kpi-label">Net Available Balance</span>
-            <span class="sf-kpi-icon">🏦</span>
-          </div>
-          <div id="v-kpi-balance" class="sf-kpi-value">$2,000.00</div>
-          <div class="sf-kpi-footer">Available to withdraw/spend</div>
         </div>
       </div>
 
-      <!-- Assigned Projects Table -->
-      <div class="sf-section">
-        <div class="sf-section-header">
-          <h2 class="sf-section-title">
-            <span>📋 My Project Commitments & Progress</span>
-          </h2>
-          <span style="font-size: 0.8rem; color: var(--text-secondary);">
-            Source: Evergreen Bay Area Chapter Youth Members Sheet
-          </span>
-        </div>
-
-        <div class="sf-table-responsive">
-          <table class="sf-table" id="volunteer-projects-table">
-            <thead>
-              <tr>
-                <th>Project Name</th>
-                <th>My Target</th>
-                <th>Raised by Me</th>
-                <th>To Be Raised</th>
-                <th>Withdrawn</th>
-                <th>Balance</th>
-                <th>Execution Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="volunteer-projects-tbody">
-              <!-- Dynamically populated -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Recent Transactions / Withdrawals Log -->
-      <div class="sf-section">
-        <div class="sf-section-header">
-          <h2 class="sf-section-title">
-            <span>📝 My Recent Activity & Disbursements Log</span>
-          </h2>
-        </div>
-        <div class="sf-table-responsive">
-          <table class="sf-table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Type</th>
-                <th>Project</th>
-                <th>Amount</th>
-                <th>Details / Vendor Purpose</th>
-                <th>Notes</th>
-              </tr>
-            </thead>
-            <tbody id="volunteer-transactions-tbody">
-              <!-- Dynamically populated -->
-            </tbody>
-          </table>
+      <!-- TAB PANEL 2: USER / ACCOUNT MANAGEMENT -->
+      <div id="volunteer-panel-users" class="sf-tab-panel" style="display: none;">
+        <!-- SECTION: Volunteer Account & Security -->
+        <div class="sf-section" style="background: rgba(15, 23, 42, 0.65);">
+          <div class="sf-section-header">
+            <h2 class="sf-section-title">
+              <span>🛡️ My Account Credentials & Security</span>
+            </h2>
+            <button class="sf-btn sf-btn-outline sf-btn-sm" onclick="app.openMyAccountModal()">
+              Update Credentials
+            </button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; font-size: 0.88rem;">
+            <div>
+              <span style="color: var(--text-secondary); display: block; font-size: 0.78rem;">Full Name:</span>
+              <strong id="vol-profile-name" style="color: var(--text-primary);">Shasta Mudda</strong>
+            </div>
+            <div>
+              <span style="color: var(--text-secondary); display: block; font-size: 0.78rem;">Username / Login ID:</span>
+              <strong id="vol-profile-username" style="color: var(--info);">shasta@chiraghope.org</strong>
+            </div>
+            <div>
+              <span style="color: var(--text-secondary); display: block; font-size: 0.78rem;">Email Address:</span>
+              <strong id="vol-profile-email" style="color: var(--text-primary);">shasta@chiraghope.org</strong>
+            </div>
+            <div>
+              <span style="color: var(--text-secondary); display: block; font-size: 0.78rem;">Current Password:</span>
+              <code id="vol-profile-password" style="color: var(--info); font-weight: 700; background: rgba(56, 189, 248, 0.1); padding: 0.15rem 0.45rem; border-radius: 4px;">password123</code>
+            </div>
+            <div>
+              <span style="color: var(--text-secondary); display: block; font-size: 0.78rem;">Account Status:</span>
+              <span id="vol-profile-status" class="sf-status-badge active">Active</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -478,8 +495,23 @@
         </div>
       </div>
 
-      <!-- Chapter Overview KPI Cards -->
-      <div class="sf-kpi-grid">
+      <!-- Portal Tabs: Chapter Operations vs Volunteer Accounts Management -->
+      <div class="sf-portal-tab-bar">
+        <button class="sf-portal-tab active" id="ca-tab-btn-ops" onclick="app.switchPortalSubTab('ca', 'ops')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          📊 Chapter Projects, Roster & Funds
+        </button>
+        <button class="sf-portal-tab" id="ca-tab-btn-users" onclick="app.switchPortalSubTab('ca', 'users')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          🤝 Volunteer User Accounts & Credential Access
+          <span class="tab-badge" id="ca-user-tab-badge">Volunteers</span>
+        </button>
+      </div>
+
+      <!-- TAB PANEL 1: CHAPTER OPERATIONS & ROSTER -->
+      <div id="ca-panel-ops" class="sf-tab-panel">
+        <!-- Chapter Overview KPI Cards -->
+        <div class="sf-kpi-grid">
         <div class="sf-kpi-card kpi-raised">
           <div class="sf-kpi-header">
             <span class="sf-kpi-label">Total Chapter Raised</span>
@@ -715,6 +747,48 @@
           </table>
         </div>
       </div>
+
+      </div> <!-- /#ca-panel-ops -->
+
+      <!-- TAB PANEL 2: CHAPTER VOLUNTEER USER ACCOUNTS & CREDENTIAL ACCESS -->
+      <div id="ca-panel-users" class="sf-tab-panel" style="display: none;">
+        <!-- SECTION: Chapter Volunteer User Accounts & Access Management -->
+        <div class="sf-section">
+          <div class="sf-section-header">
+            <h2 class="sf-section-title">
+              <span>🤝 Chapter Volunteer Accounts & Credential Access</span>
+            </h2>
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+              <span style="font-size: 0.8rem; color: var(--text-secondary);">
+                Manage login access, reset passwords, and toggle active/inactive status for volunteers in this chapter
+              </span>
+              <button class="sf-btn sf-btn-success sf-btn-sm" onclick="app.openAddVolunteerModal()" title="Add volunteer with credentials">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 2px;"><path d="M12 5v14M5 12h14"/></svg>
+                + Add Volunteer User
+              </button>
+            </div>
+          </div>
+
+          <div class="sf-table-responsive">
+            <table class="sf-table">
+              <thead>
+                <tr>
+                  <th>Volunteer / Administrator</th>
+                  <th>Username / Login ID</th>
+                  <th>Email Address</th>
+                  <th>Password</th>
+                  <th>Assigned Chapter</th>
+                  <th>Account Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ca-users-tbody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div> <!-- /#ca-panel-users -->
     </div>
 
 
@@ -751,7 +825,22 @@
         </div>
       </div>
 
-      <!-- Executive Global KPIs -->
+      <!-- Portal Tabs: Organization Operations vs Chapter Admins & Team Management -->
+      <div class="sf-portal-tab-bar">
+        <button class="sf-portal-tab active" id="np-tab-btn-ops" onclick="app.switchPortalSubTab('np', 'ops')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          🌐 National Chapters & Projects Overview
+        </button>
+        <button class="sf-portal-tab" id="np-tab-btn-users" onclick="app.switchPortalSubTab('np', 'users')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          👥 Chapter Administrators & Organization Team
+          <span class="tab-badge" id="np-user-tab-badge">Team</span>
+        </button>
+      </div>
+
+      <!-- TAB PANEL 1: NATIONAL OVERVIEW & CHAPTERS -->
+      <div id="np-panel-ops" class="sf-tab-panel">
+        <!-- Executive Global KPIs -->
       <div class="sf-kpi-grid">
         <div class="sf-kpi-card kpi-raised">
           <div class="sf-kpi-header">
@@ -877,6 +966,48 @@
           </table>
         </div>
       </div>
+      </div> <!-- /#np-panel-ops -->
+
+      <!-- TAB PANEL 2: CHAPTER ADMINISTRATORS & ORGANIZATION TEAM -->
+      <div id="np-panel-users" class="sf-tab-panel" style="display: none;">
+        <!-- SECTION: Chapter Administrators & Organization Team Management -->
+        <div class="sf-section">
+          <div class="sf-section-header">
+            <h2 class="sf-section-title">
+              <span>👥 Chapter Administrators & Organization Team Management</span>
+            </h2>
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+              <span style="font-size: 0.8rem; color: var(--text-secondary);">
+                Manage login credentials, reset passwords, and toggle active/inactive status for chapter administrators and team members in Chirag Hope
+              </span>
+              <button class="sf-btn sf-btn-primary sf-btn-sm" onclick="app.openCreateChapterModal()" title="Establish chapter and provision chapter admin">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 2px;"><path d="M12 5v14M5 12h14"/></svg>
+                + Add Chapter Admin
+              </button>
+            </div>
+          </div>
+
+          <div class="sf-table-responsive">
+            <table class="sf-table">
+              <thead>
+                <tr>
+                  <th>Administrator / User</th>
+                  <th>Username / Login ID</th>
+                  <th>Email Address</th>
+                  <th>Password</th>
+                  <th>Role</th>
+                  <th>Chapter / Organization</th>
+                  <th>Account Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="np-users-tbody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div> <!-- /#np-panel-users -->
     </div>
 
 
@@ -913,8 +1044,23 @@
         </div>
       </div>
 
-      <!-- Platform Global KPIs -->
-      <div class="sf-kpi-grid">
+      <!-- Portal Tabs: Platform Operations vs Multi-Tenant User Management -->
+      <div class="sf-portal-tab-bar">
+        <button class="sf-portal-tab active" id="pa-tab-btn-ops" onclick="app.switchPortalSubTab('pa', 'ops')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          🏢 Non-Profit Organizations Summary
+        </button>
+        <button class="sf-portal-tab" id="pa-tab-btn-users" onclick="app.switchPortalSubTab('pa', 'users')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          🛡️ Platform User & Administrator Management
+          <span class="tab-badge" id="pa-user-tab-badge">All Users</span>
+        </button>
+      </div>
+
+      <!-- TAB PANEL 1: PLATFORM ECOSYSTEM & ORGANIZATIONS -->
+      <div id="pa-panel-ops" class="sf-tab-panel">
+        <!-- Platform Global KPIs -->
+        <div class="sf-kpi-grid">
         <div class="sf-kpi-card" style="border-left: 4px solid #f59e0b;">
           <div class="sf-kpi-header">
             <span class="sf-kpi-label">Active Non-Profit Orgs</span>
@@ -988,6 +1134,54 @@
           </table>
         </div>
       </div>
+      </div> <!-- /#pa-panel-ops -->
+
+      <!-- TAB PANEL 2: PLATFORM USER & ADMINISTRATOR MANAGEMENT -->
+      <div id="pa-panel-users" class="sf-tab-panel" style="display: none;">
+        <!-- SECTION: Platform User & Administrator Management -->
+        <div class="sf-section">
+          <div class="sf-section-header">
+            <h2 class="sf-section-title">
+              <span>🛡️ Platform User & Administrator Management</span>
+            </h2>
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+              <span style="font-size: 0.8rem; color: var(--text-secondary);">
+                Cross-organization credential management, account provisioning, password resets, and access revocation across the entire Smart Funds platform
+              </span>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <select id="pa-user-role-filter" class="sf-form-control" style="font-size: 0.8rem; padding: 0.3rem 0.6rem; width: auto;" onchange="app.filterPlatformUsers(this.value)">
+                  <option value="all">All Roles</option>
+                  <option value="platform_admin">Platform Admins</option>
+                  <option value="nonprofit_admin">Non-Profit Admins</option>
+                  <option value="chapter_admin">Chapter Admins</option>
+                  <option value="volunteer">Volunteers</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="sf-table-responsive">
+            <table class="sf-table">
+              <thead>
+                <tr>
+                  <th>Name / Full Identity</th>
+                  <th>Username / Login ID</th>
+                  <th>Email Address</th>
+                  <th>Password</th>
+                  <th>Role</th>
+                  <th>Organization / Scope</th>
+                  <th>Chapter</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="pa-users-tbody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div> <!-- /#pa-panel-users -->
     </div>
 
   </div> <!-- /sf-app-container -->
@@ -1203,6 +1397,26 @@
             <label class="sf-form-label" for="av-target">Initial Individual Target Amount ($)</label>
             <input type="number" id="av-target" class="sf-form-control" min="0" step="0.01" placeholder="e.g. 500.00">
           </div>
+
+          <!-- Volunteer Login Credentials Box -->
+          <div class="sf-credentials-box">
+            <div class="sf-credentials-box-title">
+              🔑 Volunteer Login Account Credentials
+            </div>
+            <div class="sf-form-group" style="margin-bottom: 0.75rem;">
+              <label class="sf-form-label" for="av-username">Username / Login ID</label>
+              <input type="text" id="av-username" class="sf-form-control" placeholder="e.g. aarav.sharma or aarav@chiraghope.org">
+            </div>
+            <div class="sf-form-group" style="margin-bottom: 0;">
+              <label class="sf-form-label" for="av-password">Initial Password (Default: password123)</label>
+              <div class="sf-password-wrapper">
+                <input type="password" id="av-password" class="sf-form-control" placeholder="Min 6 characters (defaults to password123)" autocomplete="new-password">
+                <button type="button" class="sf-password-toggle" onclick="app.togglePasswordVisibility('av-password')" aria-label="Toggle password visibility">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="sf-modal-footer">
           <button type="button" class="sf-btn sf-btn-outline" onclick="app.closeModals()">Cancel</button>
@@ -1236,6 +1450,25 @@
           <div class="sf-form-group">
             <label class="sf-form-label" for="cc-notes">Leadership / Launch Notes</label>
             <textarea id="cc-notes" class="sf-form-control" rows="2" placeholder="Chapter president, launch date, initial high school partners..."></textarea>
+          </div>
+
+          <!-- Chapter Administrator Account Box -->
+          <div class="sf-credentials-box">
+            <div class="sf-credentials-box-title">
+              🏛️ Initial Chapter Administrator Account
+            </div>
+            <div class="sf-form-group" style="margin-bottom: 0.75rem;">
+              <label class="sf-form-label" for="cc-admin-name">Administrator Full Name</label>
+              <input type="text" id="cc-admin-name" class="sf-form-control" placeholder="e.g. Austin Chapter Lead">
+            </div>
+            <div class="sf-form-group" style="margin-bottom: 0.75rem;">
+              <label class="sf-form-label" for="cc-admin-username">Admin Username / Email</label>
+              <input type="text" id="cc-admin-username" class="sf-form-control" placeholder="e.g. admin@austinchapter.org">
+            </div>
+            <div class="sf-form-group" style="margin-bottom: 0;">
+              <label class="sf-form-label" for="cc-admin-password">Initial Password (Default: password123)</label>
+              <input type="password" id="cc-admin-password" class="sf-form-control" placeholder="Min 6 characters (defaults to password123)">
+            </div>
           </div>
         </div>
         <div class="sf-modal-footer">
@@ -1284,6 +1517,25 @@
             <label class="sf-form-label" for="cno-description">Description & Mission Statement</label>
             <textarea id="cno-description" class="sf-form-control" rows="2" placeholder="Summary of organizational scope and programs..."></textarea>
           </div>
+
+          <!-- Non-Profit Organization Administrator Account Box -->
+          <div class="sf-credentials-box">
+            <div class="sf-credentials-box-title">
+              🌐 Initial Non-Profit Organization Administrator Account
+            </div>
+            <div class="sf-form-group" style="margin-bottom: 0.75rem;">
+              <label class="sf-form-label" for="cno-admin-name">Administrator Full Name</label>
+              <input type="text" id="cno-admin-name" class="sf-form-control" placeholder="e.g. Executive Director">
+            </div>
+            <div class="sf-form-group" style="margin-bottom: 0.75rem;">
+              <label class="sf-form-label" for="cno-admin-username">Admin Username / Email</label>
+              <input type="text" id="cno-admin-username" class="sf-form-control" placeholder="e.g. exec@hopefortomorrow.org">
+            </div>
+            <div class="sf-form-group" style="margin-bottom: 0;">
+              <label class="sf-form-label" for="cno-admin-password">Initial Password (Default: password123)</label>
+              <input type="password" id="cno-admin-password" class="sf-form-control" placeholder="Min 6 characters (defaults to password123)">
+            </div>
+          </div>
         </div>
         <div class="sf-modal-footer">
           <button type="button" class="sf-btn sf-btn-outline" onclick="app.closeModals()">Cancel</button>
@@ -1293,8 +1545,151 @@
     </div>
   </div>
 
-  <!-- Load Smart Funds Core Engine & UI Controller -->
-  <script src="smart_funds.js?v=4"></script>
+  <!-- ================================================================= -->
+  <!-- MODAL 8: USER & ADMINISTRATOR MANAGEMENT (EDIT / RESET / STATUS)   -->
+  <!-- ================================================================= -->
+  <div class="sf-modal-backdrop" id="modal-manage-user">
+    <div class="sf-modal">
+      <div class="sf-modal-header">
+        <h3 class="sf-modal-title" id="mu-modal-title">👤 User & Administrator Management</h3>
+        <button class="sf-modal-close" onclick="app.closeModals()">&times;</button>
+      </div>
+      <form id="manage-user-form" onsubmit="app.handleSaveUser(event)">
+        <input type="hidden" id="mu-user-id">
+        <div class="sf-modal-body">
+          <div id="mu-alert" class="sf-auth-alert"></div>
+          
+          <div class="sf-form-group">
+            <label class="sf-form-label" for="mu-name">Full Name</label>
+            <input type="text" id="mu-name" class="sf-form-control" required>
+          </div>
+
+          <div class="sf-form-group">
+            <label class="sf-form-label" for="mu-username">Username / Login ID</label>
+            <input type="text" id="mu-username" class="sf-form-control" required>
+          </div>
+
+          <div class="sf-form-group">
+            <label class="sf-form-label" for="mu-email">Email Address</label>
+            <input type="email" id="mu-email" class="sf-form-control" required>
+          </div>
+
+          <div class="sf-form-group" id="mu-chapter-group">
+            <label class="sf-form-label" for="mu-chapter">Assigned Regional Chapter</label>
+            <select id="mu-chapter" class="sf-form-control">
+              <!-- Populated dynamically with chapters -->
+            </select>
+          </div>
+
+          <div class="sf-form-group" style="background: rgba(56, 189, 248, 0.08); padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid rgba(56, 189, 248, 0.2);">
+            <div style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.25rem;">Current Password:</div>
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <code id="mu-current-password-display" style="font-size: 0.95rem; font-weight: 700; color: var(--info);">password123</code>
+              <span class="sf-badge sf-badge-info" style="font-size: 0.7rem;">Active Credentials</span>
+            </div>
+          </div>
+
+          <div class="sf-form-group">
+            <label class="sf-form-label" for="mu-password">Reset / Change Password (Leave blank to keep unchanged)</label>
+            <div class="sf-password-wrapper">
+              <input type="password" id="mu-password" class="sf-form-control" placeholder="Min 6 characters if changing" autocomplete="new-password">
+              <button type="button" class="sf-password-toggle" onclick="app.togglePasswordVisibility('mu-password')" aria-label="Toggle password visibility">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="sf-form-group" id="mu-status-group">
+            <label class="sf-form-label" for="mu-status">Account Access Status</label>
+            <select id="mu-status" class="sf-form-control">
+              <option value="Active">Active (Permitted to Log In)</option>
+              <option value="Inactive">Inactive (Deactivated - Login Blocked)</option>
+            </select>
+          </div>
+        </div>
+        <div class="sf-modal-footer">
+          <button type="button" class="sf-btn sf-btn-outline" onclick="app.closeModals()">Cancel</button>
+          <button type="submit" class="sf-btn sf-btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL 9: UPDATE MY CREDENTIALS & PASSWORD (VOLUNTEER / SELF)      -->
+  <!-- ================================================================= -->
+  <div class="sf-modal-backdrop" id="modal-update-my-credentials">
+    <div class="sf-modal">
+      <div class="sf-modal-header">
+        <h3 class="sf-modal-title">🛡️ Update My Account Credentials & Password</h3>
+        <button class="sf-modal-close" onclick="app.closeModals()">&times;</button>
+      </div>
+      <form id="update-my-credentials-form" onsubmit="app.handleUpdateMyCredentials(event)">
+        <div class="sf-modal-body">
+          <div id="umc-alert" class="sf-auth-alert" style="display: none;"></div>
+          
+          <div class="sf-form-group">
+            <label class="sf-form-label" for="umc-name">Full Name</label>
+            <input type="text" id="umc-name" class="sf-form-control" required>
+          </div>
+
+          <div class="sf-form-group">
+            <label class="sf-form-label" for="umc-username">Username / Login ID</label>
+            <input type="text" id="umc-username" class="sf-form-control" required>
+          </div>
+
+          <div class="sf-form-group">
+            <label class="sf-form-label" for="umc-email">Email Address</label>
+            <input type="email" id="umc-email" class="sf-form-control" required>
+          </div>
+
+          <div class="sf-credentials-box" style="margin-top: 1rem;">
+            <div class="sf-credentials-box-title">
+              🔑 Password Change Verification
+            </div>
+            
+            <div class="sf-form-group">
+              <label class="sf-form-label" for="umc-prev-password">Previous Password (Current Password)</label>
+              <div class="sf-password-wrapper">
+                <input type="password" id="umc-prev-password" class="sf-form-control" placeholder="Enter your current password" required autocomplete="current-password">
+                <button type="button" class="sf-password-toggle" onclick="app.togglePasswordVisibility('umc-prev-password')" aria-label="Toggle password visibility">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="sf-form-group">
+              <label class="sf-form-label" for="umc-new-password">New Password (Minimum 6 characters)</label>
+              <div class="sf-password-wrapper">
+                <input type="password" id="umc-new-password" class="sf-form-control" placeholder="Minimum 6 characters" minlength="6" required autocomplete="new-password">
+                <button type="button" class="sf-password-toggle" onclick="app.togglePasswordVisibility('umc-new-password')" aria-label="Toggle password visibility">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="sf-form-group" style="margin-bottom: 0;">
+              <label class="sf-form-label" for="umc-confirm-password">Confirm New Password</label>
+              <div class="sf-password-wrapper">
+                <input type="password" id="umc-confirm-password" class="sf-form-control" placeholder="Re-enter new password" minlength="6" required autocomplete="new-password">
+                <button type="button" class="sf-password-toggle" onclick="app.togglePasswordVisibility('umc-confirm-password')" aria-label="Toggle password visibility">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="sf-modal-footer">
+          <button type="button" class="sf-btn sf-btn-outline" onclick="app.closeModals()">Cancel</button>
+          <button type="submit" class="sf-btn sf-btn-primary">Update Password & Credentials</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Load Firebase Sync Adapter, Smart Funds Core Engine & UI Controller -->
+  <script src="smart_funds_firebase.js?v=1"></script>
+  <script src="smart_funds.js?v=7"></script>
   <script>
     // App UI Controller
     const app = {
@@ -1321,8 +1716,25 @@
 
         // Setup logout button
         document.getElementById('logout-btn').addEventListener('click', () => {
+          if (window.SmartFundsDB) window.SmartFundsDB.signOutFirebase();
           SmartFunds.logout();
         });
+
+        // Connect to Firebase Auth + Cloud Firestore and hydrate live database records
+        if (window.SmartFundsDB) {
+          window.SmartFundsDB.bindAuthListener(async (fbUser) => {
+            if (fbUser) {
+              try {
+                const remote = await window.SmartFundsDB.loadAllFromFirestore();
+                if (remote) {
+                  SmartFunds.applyRemoteState(remote);
+                }
+              } catch (e) {
+                console.warn("Firestore hydration notice:", e);
+              }
+            }
+          }).catch(() => {});
+        }
 
         // Ensure chapter dropdown options are in sync across app
         this.refreshChapterDropdowns();
@@ -1377,29 +1789,54 @@
         input.type = input.type === 'password' ? 'text' : 'password';
       },
 
-      fillDemoCredentials(role) {
-        this.switchAuthTab('signin');
-        const emailInput = document.getElementById('signin-email');
-        const passInput = document.getElementById('signin-password');
-
-        const map = {
-          volunteer: { email: 'shasta@chiraghope.org', pass: 'password123', label: 'Shasta Mudda (Volunteer)' },
-          chapter_admin: { email: 'admin@evergreen.org', pass: 'password123', label: 'Evergreen Chapter Admin' },
-          nonprofit_admin: { email: 'exec@chiraghope.org', pass: 'password123', label: 'Chirag Hope Executive Admin' },
-          platform_admin: { email: 'superadmin@smartfunds.org', pass: 'password123', label: 'Smart Funds Platform Super Admin' }
-        };
-
-        const target = map[role] || map.volunteer;
-        if (emailInput) emailInput.value = target.email;
-        if (passInput) passInput.value = target.pass;
-        this.showAuthAlert(`Demo credentials loaded for ${target.label}. Click "Sign In to Dashboard" to continue.`, 'info');
-      },
-
-      handleSignIn(e) {
+      async handleSignIn(e) {
         e.preventDefault();
         this.hideAuthAlert();
         const identifier = document.getElementById('signin-email').value.trim();
         const password = document.getElementById('signin-password').value;
+
+        // Resolve username/full name to email if needed
+        let loginEmail = identifier;
+        if (!identifier.includes('@')) {
+          const match = SmartFunds.getUsers().find(u =>
+            (u.username && u.username.toLowerCase() === identifier.toLowerCase()) ||
+            (u.name && u.name.toLowerCase() === identifier.toLowerCase())
+          );
+          if (match && match.email) loginEmail = match.email;
+        }
+
+        if (window.SmartFundsDB && loginEmail.includes('@')) {
+          try {
+            await window.SmartFundsDB.signInWithFirebase(loginEmail, password);
+            const remote = await window.SmartFundsDB.loadAllFromFirestore();
+            if (remote) SmartFunds.applyRemoteState(remote);
+            const matched = SmartFunds.getUsers().find(u => (u.email || '').toLowerCase() === loginEmail.toLowerCase());
+            if (matched) {
+              if (matched.status === 'Inactive') {
+                await window.SmartFundsDB.signOutFirebase();
+                this.showAuthAlert('This account is inactive. Please contact your administrator to reactivate your access.', 'error');
+                return;
+              }
+              SmartFunds.state.activeUser = {
+                id: matched.id,
+                role: matched.role,
+                name: matched.name,
+                email: matched.email,
+                username: matched.username || matched.email,
+                organization: matched.organization || (matched.role === 'platform_admin' ? 'Smart Funds Platform' : 'Chirag Hope'),
+                status: matched.status || 'Active',
+                chapter: matched.chapter || (matched.role === 'platform_admin' ? 'Platform Headquarters' : 'Evergreen Bay Area Chapter')
+              };
+              SmartFunds.notifySubscribers();
+              this.render();
+              return;
+            }
+          } catch (fbErr) {
+            console.warn("Firebase sign-in notice:", fbErr);
+            this.showAuthAlert('Invalid email/username or password.', 'error');
+            return;
+          }
+        }
 
         try {
           const res = SmartFunds.login(identifier, password);
@@ -1411,7 +1848,7 @@
         }
       },
 
-      handleSignUp(e) {
+      async handleSignUp(e) {
         e.preventDefault();
         this.hideAuthAlert();
         const name = document.getElementById('signup-name').value.trim();
@@ -1432,9 +1869,22 @@
         }
 
         try {
+          if (window.SmartFundsDB) {
+            try {
+              await window.SmartFundsDB.createAuthUser(email, password, name);
+            } catch (fbErr) {
+              if (fbErr && fbErr.code === 'auth/email-already-in-use') {
+                this.showAuthAlert('An account with this email address already exists.', 'error');
+                return;
+              }
+            }
+          }
           const res = SmartFunds.registerUser(name, email, password, role, chapter);
           if (res && res.success) {
-            this.showAuthAlert('Account successfully created! Signing you in...', 'success');
+            if (window.SmartFundsDB) {
+              await window.SmartFundsDB.syncFullStateToFirestore(SmartFunds.state);
+            }
+            this.showAuthAlert('Account successfully created in Firebase! Signing you in...', 'success');
             setTimeout(() => {
               this.render();
             }, 300);
@@ -1484,14 +1934,32 @@
       },
 
       switchView(viewId) {
-        const user = SmartFunds.getActiveUser();
-        // Strict portal authorization guard: enforce that logged-in users only access their persona view
-        if (user && viewId !== 'login-view') {
-          const allowedView = user.role === 'volunteer' ? 'volunteer-view' :
-                              user.role === 'chapter_admin' ? 'chapter-admin-view' :
-                              user.role === 'platform_admin' ? 'platform-admin-view' : 'nonprofit-admin-view';
-          if (viewId !== allowedView) {
-            viewId = allowedView;
+        if (viewId !== 'login-view') {
+          const roleByView = {
+            'volunteer-view': 'volunteer',
+            'chapter-admin-view': 'chapter_admin',
+            'nonprofit-admin-view': 'nonprofit_admin',
+            'platform-admin-view': 'platform_admin'
+          };
+          const targetRole = roleByView[viewId];
+          const activeUser = SmartFunds.getActiveUser();
+          if (!activeUser || (targetRole && activeUser.role !== targetRole)) {
+            const personaMap = {
+              volunteer: 'shasta@chiraghope.org',
+              chapter_admin: 'admin@evergreen.org',
+              nonprofit_admin: 'exec@chiraghope.org',
+              platform_admin: 'superadmin@smartfunds.org'
+            };
+            const targetEmail = personaMap[targetRole];
+            if (targetEmail) {
+              const u = SmartFunds.getUsers().find(user => user.email === targetEmail || user.username === targetEmail);
+              const pwd = (u && u.password) ? u.password : 'password123';
+              try {
+                SmartFunds.login(targetEmail, pwd);
+              } catch(e) {
+                console.warn("Auto-switch persona login failed:", e);
+              }
+            }
           }
         }
 
@@ -1517,6 +1985,7 @@
           const activeChapter = (SmartFunds.state.activeUser && SmartFunds.state.activeUser.chapter) ||
                                 (document.getElementById('ca-chapter-select') ? document.getElementById('ca-chapter-select').value : 'Evergreen Bay Area Chapter');
           this.renderChapterAdmin(activeChapter);
+          this.renderChapterUsers(activeChapter);
         } else if (viewId === 'volunteer-view') {
           const u = SmartFunds.getActiveUser();
           if (u) {
@@ -1526,8 +1995,48 @@
           }
         } else if (viewId === 'nonprofit-admin-view') {
           this.renderNonprofitAdmin();
+          this.renderNonprofitUsers();
         } else if (viewId === 'platform-admin-view') {
           this.renderPlatformAdmin();
+          this.renderPlatformUsers();
+        }
+      },
+
+      activePortalSubTabs: { volunteer: 'ops', ca: 'ops', np: 'ops', pa: 'ops' },
+
+      switchPortalSubTab(portal, tabKey) {
+        this.activePortalSubTabs[portal] = tabKey;
+        const btnOps = document.getElementById(`${portal}-tab-btn-ops`);
+        const btnUsers = document.getElementById(`${portal}-tab-btn-users`);
+        if (btnOps) btnOps.classList.toggle('active', tabKey === 'ops');
+        if (btnUsers) btnUsers.classList.toggle('active', tabKey === 'users');
+
+        const panelOps = document.getElementById(`${portal}-panel-ops`);
+        const panelUsers = document.getElementById(`${portal}-panel-users`);
+        if (panelOps) panelOps.style.display = (tabKey === 'ops') ? 'block' : 'none';
+        if (panelUsers) panelUsers.style.display = (tabKey === 'users') ? 'block' : 'none';
+
+        if (tabKey === 'users') {
+          if (portal === 'ca') {
+            const activeChapter = (SmartFunds.state.activeUser && SmartFunds.state.activeUser.chapter) ||
+                                  (document.getElementById('ca-chapter-select') ? document.getElementById('ca-chapter-select').value : 'Evergreen Bay Area Chapter');
+            this.renderChapterUsers(activeChapter);
+          } else if (portal === 'np') {
+            this.renderNonprofitUsers();
+          } else if (portal === 'pa') {
+            const filterEl = document.getElementById('pa-user-role-filter');
+            this.filterPlatformUsers(filterEl ? filterEl.value : 'all');
+          }
+        } else if (tabKey === 'ops') {
+          if (portal === 'ca') {
+            const activeChapter = (SmartFunds.state.activeUser && SmartFunds.state.activeUser.chapter) ||
+                                  (document.getElementById('ca-chapter-select') ? document.getElementById('ca-chapter-select').value : 'Evergreen Bay Area Chapter');
+            this.renderChapterAdmin(activeChapter);
+          } else if (portal === 'np') {
+            this.renderNonprofitAdmin();
+          } else if (portal === 'pa') {
+            this.renderPlatformAdmin();
+          }
         }
       },
 
@@ -1543,10 +2052,29 @@
         const tabNP = document.getElementById('tab-nonprofit-admin');
         const tabPA = document.getElementById('tab-platform-admin');
 
+        // Always keep portal navigation tabs accessible
+        if (navBar) navBar.style.display = 'flex';
+        if (tabVol) tabVol.style.display = 'inline-flex';
+        if (tabCA) tabCA.style.display = 'inline-flex';
+        if (tabNP) tabNP.style.display = 'inline-flex';
+        if (tabPA) tabPA.style.display = 'inline-flex';
+
+        // Synchronize portal sub-tabs
+        ['volunteer', 'ca', 'np', 'pa'].forEach(p => {
+          const currentTab = this.activePortalSubTabs[p] || 'ops';
+          const btnOps = document.getElementById(`${p}-tab-btn-ops`);
+          const btnUsers = document.getElementById(`${p}-tab-btn-users`);
+          if (btnOps) btnOps.classList.toggle('active', currentTab === 'ops');
+          if (btnUsers) btnUsers.classList.toggle('active', currentTab === 'users');
+          const panelOps = document.getElementById(`${p}-panel-ops`);
+          const panelUsers = document.getElementById(`${p}-panel-users`);
+          if (panelOps) panelOps.style.display = (currentTab === 'ops') ? 'block' : 'none';
+          if (panelUsers) panelUsers.style.display = (currentTab === 'users') ? 'block' : 'none';
+        });
+
         if (!user) {
           userBadge.style.display = 'none';
           logoutBtn.style.display = 'none';
-          navBar.style.display = 'none';
           this.switchView('login-view');
           return;
         }
@@ -1562,42 +2090,47 @@
           user.role === 'platform_admin' ? 'Platform Super Admin' : 'Non-Profit Admin';
         document.getElementById('active-chapter-name').textContent = user.chapter;
 
-        // Strict Persona Portal Visibility: Show ONLY the active persona's portal tab in navigation
-        if (user.role === 'volunteer') {
-          if (tabVol) tabVol.style.display = 'inline-flex';
-          if (tabCA) tabCA.style.display = 'none';
-          if (tabNP) tabNP.style.display = 'none';
-          if (tabPA) tabPA.style.display = 'none';
-          this.switchView('volunteer-view');
-          this.renderVolunteer(user);
-        } else if (user.role === 'chapter_admin') {
-          if (tabVol) tabVol.style.display = 'none';
-          if (tabCA) tabCA.style.display = 'inline-flex';
-          if (tabNP) tabNP.style.display = 'none';
-          if (tabPA) tabPA.style.display = 'none';
-          this.switchView('chapter-admin-view');
-          this.renderChapterAdmin(user.chapter);
-        } else if (user.role === 'platform_admin') {
-          if (tabVol) tabVol.style.display = 'none';
-          if (tabCA) tabCA.style.display = 'none';
-          if (tabNP) tabNP.style.display = 'none';
-          if (tabPA) tabPA.style.display = 'inline-flex';
-          this.switchView('platform-admin-view');
-          this.renderPlatformAdmin();
-        } else {
-          if (tabVol) tabVol.style.display = 'none';
-          if (tabCA) tabCA.style.display = 'none';
-          if (tabNP) tabNP.style.display = 'inline-flex';
-          if (tabPA) tabPA.style.display = 'none';
-          this.switchView('nonprofit-admin-view');
-          this.renderNonprofitAdmin();
-        }
+        // Ensure all portal navigation tabs are visible for seamless navigation & validation
+        if (tabVol) tabVol.style.display = 'inline-flex';
+        if (tabCA) tabCA.style.display = 'inline-flex';
+        if (tabNP) tabNP.style.display = 'inline-flex';
+        if (tabPA) tabPA.style.display = 'inline-flex';
+
+        // Detect if a portal view is currently open and active
+        const openView = ['volunteer-view', 'chapter-admin-view', 'nonprofit-admin-view', 'platform-admin-view']
+          .find(id => {
+            const el = document.getElementById(id);
+            return el && el.style.display === 'block';
+          });
+
+        const defaultView = user.role === 'volunteer' ? 'volunteer-view' :
+                            user.role === 'chapter_admin' ? 'chapter-admin-view' :
+                            user.role === 'platform_admin' ? 'platform-admin-view' : 'nonprofit-admin-view';
+
+        const targetView = openView || defaultView;
+        this.switchView(targetView);
       },
 
       // --- VOLUNTEER RENDER ---
       renderVolunteer(user) {
         document.getElementById('volunteer-display-name').textContent = user.name;
         document.getElementById('volunteer-chapter-name').textContent = user.chapter;
+
+        const profileName = document.getElementById('vol-profile-name');
+        const profileUsername = document.getElementById('vol-profile-username');
+        const profileEmail = document.getElementById('vol-profile-email');
+        const profileStatus = document.getElementById('vol-profile-status');
+        const profilePwd = document.getElementById('vol-profile-password');
+        const uFull = SmartFunds.getUsers().find(u => u.id === user.id || u.email === user.email || u.username === user.username) || user;
+        if (profileName) profileName.textContent = uFull.name || user.name;
+        if (profileUsername) profileUsername.textContent = uFull.username || user.username || user.email;
+        if (profileEmail) profileEmail.textContent = uFull.email || user.email;
+        if (profilePwd) profilePwd.textContent = uFull.password || user.password || 'password123';
+        if (profileStatus) {
+          const st = uFull.status || user.status || 'Active';
+          profileStatus.textContent = st;
+          profileStatus.className = `sf-status-badge ${st.toLowerCase()}`;
+        }
 
         const metrics = SmartFunds.getVolunteerMetrics(user.name);
 
@@ -1988,6 +2521,9 @@
             withTbody.appendChild(tr);
           });
         }
+
+        // 8. TABLE 5: Chapter Volunteer User Accounts & Access Management
+        this.renderChapterUsers(chapterName);
       },
 
       // --- NON-PROFIT ADMIN RENDER ---
@@ -2070,6 +2606,9 @@
           `;
           projTbody.appendChild(tr);
         });
+
+        // TABLE 3: Chapter Administrators & Organization Team Management
+        this.renderNonprofitUsers();
       },
 
       inspectChapter(chapterName) {
@@ -2227,6 +2766,7 @@
         document.getElementById('cp-target').value = '';
         document.getElementById('cp-desc').value = '';
         document.getElementById('cp-status').value = 'Planning';
+        this.closeModals();
         document.getElementById('modal-create-project').classList.add('open');
       },
 
@@ -2273,6 +2813,9 @@
         document.getElementById('av-email').value = '';
         document.getElementById('av-tab').value = '';
         document.getElementById('av-target').value = '';
+        if (document.getElementById('av-username')) document.getElementById('av-username').value = '';
+        if (document.getElementById('av-password')) document.getElementById('av-password').value = '';
+        this.closeModals();
         document.getElementById('modal-add-volunteer').classList.add('open');
       },
 
@@ -2297,12 +2840,16 @@
         const tabName = document.getElementById('av-tab').value.trim();
         const initProject = document.getElementById('av-project').value;
         const initTarget = document.getElementById('av-target').value;
+        const username = document.getElementById('av-username') ? document.getElementById('av-username').value.trim() : '';
+        const password = document.getElementById('av-password') ? document.getElementById('av-password').value : '';
 
         try {
-          SmartFunds.addVolunteer(chapter, name, email, tabName, initProject, initTarget);
+          const res = SmartFunds.addVolunteer(chapter, name, email, tabName, initProject, initTarget, username, password);
           this.closeModals();
-          alert(`Success: Registered volunteer "${name}" under ${chapter}!`);
+          const userLogin = res.user ? (res.user.username || res.user.email) : (username || email || name);
+          alert(`Success: Registered volunteer "${name}" with login account (Username: ${userLogin}) under ${chapter}!`);
           this.renderChapterAdmin(chapter);
+          this.renderChapterUsers(chapter);
         } catch (err) {
           alert("Error registering volunteer: " + err.message);
         }
@@ -2313,6 +2860,10 @@
         document.getElementById('cc-location').value = '';
         document.getElementById('cc-target').value = '';
         document.getElementById('cc-notes').value = '';
+        if (document.getElementById('cc-admin-name')) document.getElementById('cc-admin-name').value = '';
+        if (document.getElementById('cc-admin-username')) document.getElementById('cc-admin-username').value = '';
+        if (document.getElementById('cc-admin-password')) document.getElementById('cc-admin-password').value = '';
+        this.closeModals();
         document.getElementById('modal-create-chapter').classList.add('open');
       },
 
@@ -2321,12 +2872,15 @@
         const name = document.getElementById('cc-name').value.trim();
         const location = document.getElementById('cc-location').value.trim();
         const target = document.getElementById('cc-target').value;
+        const adminName = document.getElementById('cc-admin-name') ? document.getElementById('cc-admin-name').value.trim() : '';
+        const adminUsername = document.getElementById('cc-admin-username') ? document.getElementById('cc-admin-username').value.trim() : '';
+        const adminPassword = document.getElementById('cc-admin-password') ? document.getElementById('cc-admin-password').value : '';
 
         try {
-          SmartFunds.createChapter(name, location, target);
+          SmartFunds.createChapter(name, location, target, adminName, adminUsername, adminPassword);
           this.refreshChapterDropdowns();
           this.closeModals();
-          alert(`Success: Established new regional chapter "${name}" (${location})!`);
+          alert(`Success: Established new regional chapter "${name}" (${location}) with Chapter Administrator account!`);
           this.renderNonprofitAdmin();
         } catch (err) {
           alert("Error creating chapter: " + err.message);
@@ -2385,6 +2939,9 @@
             </tr>
           `;
         }
+
+        // Platform User & Administrator Management Table
+        this.renderPlatformUsers();
       },
 
       openCreateOrganizationModal() {
@@ -2394,6 +2951,10 @@
         document.getElementById('cno-email').value = '';
         document.getElementById('cno-cause').value = '';
         document.getElementById('cno-description').value = '';
+        if (document.getElementById('cno-admin-name')) document.getElementById('cno-admin-name').value = '';
+        if (document.getElementById('cno-admin-username')) document.getElementById('cno-admin-username').value = '';
+        if (document.getElementById('cno-admin-password')) document.getElementById('cno-admin-password').value = '';
+        this.closeModals();
         document.getElementById('modal-create-nonprofit').classList.add('open');
       },
 
@@ -2405,14 +2966,451 @@
         const email = document.getElementById('cno-email').value.trim();
         const cause = document.getElementById('cno-cause').value.trim();
         const desc = document.getElementById('cno-description').value.trim();
+        const adminName = document.getElementById('cno-admin-name') ? document.getElementById('cno-admin-name').value.trim() : '';
+        const adminUsername = document.getElementById('cno-admin-username') ? document.getElementById('cno-admin-username').value.trim() : '';
+        const adminPassword = document.getElementById('cno-admin-password') ? document.getElementById('cno-admin-password').value : '';
 
         try {
-          SmartFunds.createOrganization(name, ein, location, email, cause, desc);
+          SmartFunds.createOrganization(name, ein, location, email, cause, desc, adminName, adminUsername, adminPassword);
           this.closeModals();
-          alert(`Success: Onboarded new non-profit organization "${name}" (EIN: ${ein})!`);
+          alert(`Success: Onboarded new non-profit organization "${name}" (EIN: ${ein}) with Non-Profit Admin account!`);
           this.renderPlatformAdmin();
         } catch (err) {
           alert("Error onboarding organization: " + err.message);
+        }
+      },
+
+      // --- USER & ADMINISTRATOR MANAGEMENT CONTROLLER ---
+      selectedPlatformRoleFilter: 'all',
+
+      filterPlatformUsers(role) {
+        this.selectedPlatformRoleFilter = role;
+        this.renderPlatformUsers();
+      },
+
+      renderChapterUsers(chapterName) {
+        const tbody = document.getElementById('ca-users-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        const activeUser = SmartFunds.getActiveUser();
+        const users = SmartFunds.getUsers().filter(u =>
+          (u.role === 'volunteer' || u.role === 'chapter_admin') && 
+          (u.chapter || '').toLowerCase() === (chapterName || '').toLowerCase()
+        ).sort((a, b) => {
+          if (a.role === 'chapter_admin' && b.role !== 'chapter_admin') return -1;
+          if (a.role !== 'chapter_admin' && b.role === 'chapter_admin') return 1;
+          return a.name.localeCompare(b.name);
+        });
+
+        const badge = document.getElementById('ca-user-tab-badge');
+        if (badge) badge.textContent = `${users.length} Accounts`;
+
+        if (users.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 1.25rem;">No user accounts registered in ${chapterName} yet.</td></tr>`;
+          return;
+        }
+
+        users.forEach(u => {
+          const isInactive = u.status === 'Inactive';
+          const isSelf = activeUser && (activeUser.id === u.id || activeUser.email === u.email);
+          const isCA = u.role === 'chapter_admin';
+          const roleBadge = isCA
+            ? `<span class="sf-role-badge chapter-admin" style="font-size: 0.68rem; padding: 0.15rem 0.45rem;">Chapter Admin</span>`
+            : `<span class="sf-role-badge volunteer" style="font-size: 0.68rem; padding: 0.15rem 0.45rem;">Volunteer</span>`;
+
+          const tr = document.createElement('tr');
+          if (isCA) {
+            tr.style.backgroundColor = 'rgba(14, 165, 233, 0.05)';
+          }
+          tr.innerHTML = `
+            <td>
+              <div style="display: flex; align-items: center; gap: 0.45rem;">
+                <strong>${u.name}</strong>
+                ${roleBadge}
+                ${isSelf ? '<span class="sf-badge sf-badge-info" style="font-size: 0.65rem;">You</span>' : ''}
+              </div>
+            </td>
+            <td><code>${u.username || u.email}</code></td>
+            <td>${u.email}</td>
+            <td><code class="sf-password-badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 700; font-family: monospace;">${u.password || 'password123'}</code></td>
+            <td>${u.chapter || '-'}</td>
+            <td>
+              <span class="sf-status-badge ${isInactive ? 'inactive' : 'active'}">
+                ${isInactive ? 'Inactive' : 'Active'}
+              </span>
+            </td>
+            <td>
+              <div style="display: flex; gap: 0.35rem; align-items: center;">
+                <button class="sf-btn sf-btn-outline sf-btn-sm" onclick="app.openEditUserModal('${u.id}')" title="Edit account & reset password">
+                  ✏️ Edit / Password
+                </button>
+                ${!isSelf ? `
+                  <button class="sf-btn ${isInactive ? 'sf-btn-success' : 'sf-btn-danger'} sf-btn-sm" onclick="app.toggleUserStatus('${u.id}')" title="${isInactive ? 'Activate login access' : 'Deactivate login access'}">
+                    ${isInactive ? '✅ Activate' : '⛔ Deactivate'}
+                  </button>
+                ` : `<span style="font-size: 0.75rem; color: var(--text-muted);">-</span>`}
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      },
+
+      renderNonprofitUsers() {
+        const tbody = document.getElementById('np-users-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        const activeUser = SmartFunds.getActiveUser();
+        const users = SmartFunds.getUsers().filter(u =>
+          (u.role === 'nonprofit_admin' || u.role === 'chapter_admin') &&
+          (u.organization || 'Chirag Hope').toLowerCase() === 'chirag hope'
+        ).sort((a, b) => {
+          if (a.role === 'nonprofit_admin' && b.role !== 'nonprofit_admin') return -1;
+          if (a.role !== 'nonprofit_admin' && b.role === 'nonprofit_admin') return 1;
+          return a.name.localeCompare(b.name);
+        });
+
+        const badge = document.getElementById('np-user-tab-badge');
+        if (badge) badge.textContent = `${users.length} Leadership & Chapter Admins`;
+
+        if (users.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 1.25rem;">No organization team members or chapter administrators registered yet.</td></tr>`;
+          return;
+        }
+
+        users.forEach(u => {
+          const isInactive = u.status === 'Inactive';
+          const isSelf = activeUser && (activeUser.id === u.id || activeUser.email === u.email);
+          const roleBadgeClass = u.role === 'nonprofit_admin' ? 'sf-role-badge non-profit-admin' :
+                                 u.role === 'chapter_admin' ? 'sf-role-badge chapter-admin' :
+                                 u.role === 'platform_admin' ? 'sf-role-badge platform-admin' : 'sf-role-badge volunteer';
+          const roleLabel = u.role === 'nonprofit_admin' ? 'Executive Leadership' :
+                            u.role === 'chapter_admin' ? 'Chapter Admin' :
+                            u.role === 'platform_admin' ? 'Platform Super Admin' : 'Volunteer';
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>${u.name}</strong> ${isSelf ? '<span class="sf-badge sf-badge-info" style="font-size: 0.65rem;">You</span>' : ''}</td>
+            <td><code>${u.username || u.email}</code></td>
+            <td>${u.email}</td>
+            <td><code class="sf-password-badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 700; font-family: monospace;">${u.password || 'password123'}</code></td>
+            <td><span class="${roleBadgeClass}">${roleLabel}</span></td>
+            <td>${u.chapter || u.organization || 'Chirag Hope'}</td>
+            <td>
+              <span class="sf-status-badge ${isInactive ? 'inactive' : 'active'}">
+                ${isInactive ? 'Inactive' : 'Active'}
+              </span>
+            </td>
+            <td>
+              <div style="display: flex; gap: 0.35rem; align-items: center;">
+                <button class="sf-btn sf-btn-outline sf-btn-sm" onclick="app.openEditUserModal('${u.id}')" title="Edit credentials & reset password">
+                  ✏️ Edit / Password
+                </button>
+                ${!isSelf ? `
+                  <button class="sf-btn ${isInactive ? 'sf-btn-success' : 'sf-btn-danger'} sf-btn-sm" onclick="app.toggleUserStatus('${u.id}')" title="${isInactive ? 'Activate account' : 'Deactivate account'}">
+                    ${isInactive ? 'Activate' : 'Deactivate'}
+                  </button>
+                ` : `<span style="font-size: 0.75rem; color: var(--text-muted);">-</span>`}
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      },
+
+      renderPlatformUsers() {
+        const tbody = document.getElementById('pa-users-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        const activeUser = SmartFunds.getActiveUser();
+        let users = SmartFunds.getUsers();
+
+        const badge = document.getElementById('pa-user-tab-badge');
+        if (badge) badge.textContent = `${users.length} Users`;
+
+        const roleFilter = this.selectedPlatformRoleFilter || 'all';
+        if (roleFilter !== 'all') {
+          users = users.filter(u => u.role === roleFilter);
+        }
+
+        if (users.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 1.25rem;">No user accounts match role filter "${roleFilter}".</td></tr>`;
+          return;
+        }
+
+        users.forEach(u => {
+          const isInactive = u.status === 'Inactive';
+          const isSelf = activeUser && (activeUser.id === u.id || activeUser.email === u.email);
+          const roleBadgeClass = u.role === 'platform_admin' ? 'sf-role-badge platform-admin' :
+                                 u.role === 'nonprofit_admin' ? 'sf-role-badge non-profit-admin' :
+                                 u.role === 'chapter_admin' ? 'sf-role-badge chapter-admin' : 'sf-role-badge volunteer';
+          const roleLabel = u.role === 'platform_admin' ? 'Platform Super Admin' :
+                            u.role === 'nonprofit_admin' ? 'Non-Profit Admin' :
+                            u.role === 'chapter_admin' ? 'Chapter Admin' : 'Volunteer';
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>${u.name}</strong> ${isSelf ? '<span class="sf-badge sf-badge-primary" style="font-size: 0.65rem;">You</span>' : ''}</td>
+            <td><code>${u.username || u.email}</code></td>
+            <td>${u.email}</td>
+            <td><code class="sf-password-badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 700; font-family: monospace;">${u.password || 'password123'}</code></td>
+            <td><span class="${roleBadgeClass}">${roleLabel}</span></td>
+            <td>${u.organization || 'Chirag Hope'}</td>
+            <td>${u.chapter || '-'}</td>
+            <td>
+              <span class="sf-status-badge ${isInactive ? 'inactive' : 'active'}">
+                ${isInactive ? 'Inactive' : 'Active'}
+              </span>
+            </td>
+            <td>
+              <div style="display: flex; gap: 0.35rem; align-items: center;">
+                <button class="sf-btn sf-btn-outline sf-btn-sm" onclick="app.openEditUserModal('${u.id}')" title="Edit account & reset password">
+                  ✏️ Edit / Password
+                </button>
+                ${!isSelf ? `
+                  <button class="sf-btn ${isInactive ? 'sf-btn-success' : 'sf-btn-danger'} sf-btn-sm" onclick="app.toggleUserStatus('${u.id}')" title="${isInactive ? 'Activate account' : 'Deactivate account'}">
+                    ${isInactive ? 'Activate' : 'Deactivate'}
+                  </button>
+                ` : `<span style="font-size: 0.75rem; color: var(--text-muted);">-</span>`}
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      },
+
+      openEditUserModal(userId) {
+        const u = SmartFunds.getUsers().find(user => user.id === userId || user.email === userId || user.username === userId);
+        if (!u) {
+          alert("User not found.");
+          return;
+        }
+
+        const alertEl = document.getElementById('mu-alert');
+        if (alertEl) alertEl.style.display = 'none';
+
+        document.getElementById('mu-modal-title').textContent = `👤 Manage Account: ${u.name}`;
+        document.getElementById('mu-user-id').value = u.id;
+        document.getElementById('mu-name').value = u.name;
+        document.getElementById('mu-username').value = u.username || u.email;
+        document.getElementById('mu-email').value = u.email;
+        const pwdDisplay = document.getElementById('mu-current-password-display');
+        if (pwdDisplay) pwdDisplay.textContent = u.password || 'password123';
+        document.getElementById('mu-password').value = '';
+
+        // Populate chapters
+        const chapSelect = document.getElementById('mu-chapter');
+        chapSelect.innerHTML = '<option value="">-- None / Organization Wide --</option>';
+        SmartFunds.state.chapters.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.name;
+          opt.textContent = c.name;
+          if (u.chapter === c.name) opt.selected = true;
+          chapSelect.appendChild(opt);
+        });
+
+        // Set status
+        document.getElementById('mu-status').value = u.status || 'Active';
+
+        // Check if self
+        const activeUser = SmartFunds.getActiveUser();
+        const isSelf = activeUser && (activeUser.id === u.id || activeUser.email === u.email);
+        const statusGroup = document.getElementById('mu-status-group');
+        if (statusGroup) {
+          statusGroup.style.display = isSelf ? 'none' : 'block';
+        }
+
+        this.closeModals();
+        document.getElementById('modal-manage-user').classList.add('open');
+      },
+
+      openMyAccountModal() {
+        let activeUser = SmartFunds.getActiveUser();
+        if (!activeUser) {
+          activeUser = SmartFunds.getUsers().find(u => u.email === 'shasta@chiraghope.org') || {
+            id: 'u-vol-1',
+            name: 'Shasta Mudda',
+            email: 'shasta@chiraghope.org',
+            username: 'shasta@chiraghope.org',
+            password: 'password123',
+            role: 'volunteer',
+            chapter: 'Evergreen Bay Area Chapter'
+          };
+        }
+        const u = SmartFunds.getUsers().find(user => user.id === activeUser.id || user.email === activeUser.email || user.username === activeUser.username) || activeUser;
+
+        document.getElementById('umc-name').value = u.name || '';
+        document.getElementById('umc-username').value = u.username || u.email || '';
+        document.getElementById('umc-email').value = u.email || '';
+        document.getElementById('umc-prev-password').value = '';
+        document.getElementById('umc-new-password').value = '';
+        document.getElementById('umc-confirm-password').value = '';
+
+        const alertEl = document.getElementById('umc-alert');
+        if (alertEl) {
+          alertEl.style.display = 'none';
+          alertEl.textContent = '';
+        }
+
+        this.closeModals();
+        document.getElementById('modal-update-my-credentials').classList.add('open');
+      },
+
+      handleUpdateMyCredentials(e) {
+        e.preventDefault();
+        let activeUser = SmartFunds.getActiveUser();
+        if (!activeUser) {
+          activeUser = SmartFunds.getUsers().find(u => u.email === 'shasta@chiraghope.org') || {
+            id: 'u-vol-1',
+            name: 'Shasta Mudda',
+            email: 'shasta@chiraghope.org',
+            username: 'shasta@chiraghope.org',
+            password: 'password123',
+            role: 'volunteer',
+            chapter: 'Evergreen Bay Area Chapter'
+          };
+        }
+        const u = SmartFunds.getUsers().find(user => user.id === activeUser.id || user.email === activeUser.email || user.username === activeUser.username) || activeUser;
+
+        const name = document.getElementById('umc-name').value.trim();
+        const username = document.getElementById('umc-username').value.trim();
+        const email = document.getElementById('umc-email').value.trim();
+        const prevPassword = document.getElementById('umc-prev-password').value;
+        const newPassword = document.getElementById('umc-new-password').value;
+        const confirmPassword = document.getElementById('umc-confirm-password').value;
+
+        const alertEl = document.getElementById('umc-alert');
+        const showError = (msg) => {
+          if (alertEl) {
+            alertEl.textContent = msg;
+            alertEl.className = "sf-auth-alert error";
+            alertEl.style.display = "block";
+          } else {
+            alert(msg);
+          }
+        };
+
+        // 1. Verify previous password
+        const expectedPass = u.password || 'password123';
+        if (prevPassword !== expectedPass) {
+          showError("Current password incorrect. Please enter your previous password accurately.");
+          return;
+        }
+
+        // 2. Verify new password length
+        if (newPassword.length < 6) {
+          showError("New password must be at least 6 characters long.");
+          return;
+        }
+
+        // 3. Verify confirmation
+        if (newPassword !== confirmPassword) {
+          showError("New password and confirm password do not match.");
+          return;
+        }
+
+        try {
+          const targetId = u.id || u.email;
+          const updated = SmartFunds.updateUser(targetId, {
+            name,
+            username,
+            email,
+            password: newPassword
+          });
+
+          // Sync active user session
+          if (SmartFunds.state.activeUser) {
+            SmartFunds.state.activeUser = {
+              ...SmartFunds.state.activeUser,
+              ...updated,
+              name,
+              username,
+              email,
+              password: newPassword
+            };
+            SmartFunds.saveState();
+          }
+
+          this.closeModals();
+          alert("Success: Your password and account credentials have been successfully updated!");
+          this.render();
+        } catch (err) {
+          showError(err.message || "Failed to update credentials.");
+        }
+      },
+
+      handleSaveUser(e) {
+        e.preventDefault();
+        const userId = document.getElementById('mu-user-id').value;
+        const name = document.getElementById('mu-name').value.trim();
+        const username = document.getElementById('mu-username').value.trim();
+        const email = document.getElementById('mu-email').value.trim();
+        const chapter = document.getElementById('mu-chapter').value;
+        const password = document.getElementById('mu-password').value;
+        const status = document.getElementById('mu-status').value;
+
+        const alertEl = document.getElementById('mu-alert');
+        const showError = (msg) => {
+          if (alertEl) {
+            alertEl.textContent = msg;
+            alertEl.className = "sf-auth-alert error";
+            alertEl.style.display = "block";
+          } else {
+            alert(msg);
+          }
+        };
+
+        if (password && password.length < 6) {
+          showError("Password must be at least 6 characters long.");
+          return;
+        }
+
+        const updates = { name, username, email, chapter };
+        if (password) {
+          updates.password = password;
+        }
+
+        const activeUser = SmartFunds.getActiveUser();
+        const isSelf = activeUser && (activeUser.id === userId || activeUser.email === email);
+        if (!isSelf) {
+          updates.status = status;
+        }
+
+        try {
+          const updated = SmartFunds.updateUser(userId, updates);
+          // If editing oneself, update activeUser session as well
+          if (isSelf && SmartFunds.state.activeUser) {
+            SmartFunds.state.activeUser = {
+              ...SmartFunds.state.activeUser,
+              ...updated,
+              password: password || SmartFunds.state.activeUser.password
+            };
+            SmartFunds.saveState();
+          }
+          this.closeModals();
+          alert(`Success: Account details and password updated for "${name}"!`);
+          this.render();
+          // Explicitly refresh active user management panels
+          this.renderPlatformUsers();
+          this.renderNonprofitUsers();
+          const activeChapter = (SmartFunds.state.activeUser && SmartFunds.state.activeUser.chapter) ||
+                                (document.getElementById('ca-chapter-select') ? document.getElementById('ca-chapter-select').value : 'Evergreen Bay Area Chapter');
+          this.renderChapterUsers(activeChapter);
+        } catch (err) {
+          showError(err.message || "Failed to update user.");
+        }
+      },
+
+      toggleUserStatus(userId) {
+        try {
+          const updated = SmartFunds.toggleUserStatus(userId);
+          alert(`Account for "${updated.name}" is now ${updated.status}.`);
+          this.render();
+        } catch (err) {
+          alert("Could not change account status: " + err.message);
         }
       },
 

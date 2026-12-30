@@ -6,7 +6,7 @@
 (function(window) {
   'use strict';
 
-  const STORAGE_KEY = 'smart_funds_manager_state_v4';
+  const STORAGE_KEY = 'smart_funds_manager_state_v6';
 
   // Spreadsheet Baseline Data Initializer
   function getInitialDataset() {
@@ -26,45 +26,328 @@
         }
       ],
       users: [
+        // 1. Platform Super Administrator
+        {
+          id: "u-platform-admin",
+          name: "Smart Funds Platform Super Admin",
+          email: "superadmin@smartfunds.org",
+          username: "superadmin@smartfunds.org",
+          password: "password123",
+          role: "platform_admin",
+          chapter: "Platform Headquarters",
+          organization: "Smart Funds Platform",
+          status: "Active"
+        },
+        // 2. Non-Profit Organization Executive Team ("Team of 4")
+        {
+          id: "u-nonprofit-admin",
+          name: "Chirag Hope Executive Admin",
+          email: "exec@chiraghope.org",
+          username: "exec@chiraghope.org",
+          password: "password123",
+          role: "nonprofit_admin",
+          chapter: "National Office",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-np-programs",
+          name: "Chirag Hope Program Director",
+          email: "programs@chiraghope.org",
+          username: "programs@chiraghope.org",
+          password: "password123",
+          role: "nonprofit_admin",
+          chapter: "National Office",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-np-finance",
+          name: "Chirag Hope Finance Director",
+          email: "finance@chiraghope.org",
+          username: "finance@chiraghope.org",
+          password: "password123",
+          role: "nonprofit_admin",
+          chapter: "National Office",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-np-operations",
+          name: "Chirag Hope Operations Lead",
+          email: "operations@chiraghope.org",
+          username: "operations@chiraghope.org",
+          password: "password123",
+          role: "nonprofit_admin",
+          chapter: "National Office",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        // 3. Chapter Administrators (All 12 Regional Chapters)
+        {
+          id: "u-chapter-admin",
+          name: "Evergreen Chapter Admin",
+          email: "admin@evergreen.org",
+          username: "admin@evergreen.org",
+          password: "password123",
+          role: "chapter_admin",
+          chapter: "Evergreen Bay Area Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-ca-washingtondc",
+          name: "Washington D.C Chapter Admin",
+          email: "admin@washingtondc.org",
+          username: "admin@washingtondc.org",
+          password: "password123",
+          role: "chapter_admin",
+          chapter: "Washington D.C Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-ca-orangecounty",
+          name: "Orange County Chapter Admin",
+          email: "admin@orangecounty.org",
+          username: "admin@orangecounty.org",
+          password: "password123",
+          role: "chapter_admin",
+          chapter: "Orange County Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-ca-fremont",
+          name: "Fremont Chapter Admin",
+          email: "admin@fremont.org",
+          username: "admin@fremont.org",
+          password: "password123",
+          role: "chapter_admin",
+          chapter: "Fremont Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-ca-sanjose",
+          name: "San Jose Chapter Admin",
+          email: "admin@sanjose.org",
+          username: "admin@sanjose.org",
+          password: "password123",
+          role: "chapter_admin",
+          chapter: "San Jose Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-ca-sunnyvale",
+          name: "Sunnyvale Chapter Admin",
+          email: "admin@sunnyvale.org",
+          username: "admin@sunnyvale.org",
+          password: "password123",
+          role: "chapter_admin",
+          chapter: "Sunnyvale Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-ca-cupertino",
+          name: "Cupertino Chapter Admin",
+          email: "admin@cupertino.org",
+          username: "admin@cupertino.org",
+          password: "password123",
+          role: "chapter_admin",
+          chapter: "Cupertino Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-ca-frisco",
+          name: "Frisco Chapter Admin",
+          email: "admin@frisco.org",
+          username: "admin@frisco.org",
+          password: "password123",
+          role: "chapter_admin",
+          chapter: "Frisco Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-ca-michigan",
+          name: "Michigan Chapter Admin",
+          email: "admin@michigan.org",
+          username: "admin@michigan.org",
+          password: "password123",
+          role: "chapter_admin",
+          chapter: "Michigan Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-ca-newjersey",
+          name: "New Jersey Chapter Admin",
+          email: "admin@newjersey.org",
+          username: "admin@newjersey.org",
+          password: "password123",
+          role: "chapter_admin",
+          chapter: "New Jersey Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-ca-seattle",
+          name: "Seattle Chapter Admin",
+          email: "admin@seattle.org",
+          username: "admin@seattle.org",
+          password: "password123",
+          role: "chapter_admin",
+          chapter: "Seattle Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-ca-virginia",
+          name: "Virginia Chapter Admin",
+          email: "admin@virginia.org",
+          username: "admin@virginia.org",
+          password: "password123",
+          role: "chapter_admin",
+          chapter: "Virginia Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        // 4. Chapter Volunteers (Evergreen Bay Area Chapter - All 12 members)
         {
           id: "u-shasta",
           name: "Shasta Mudda",
           email: "shasta@chiraghope.org",
+          username: "shasta@chiraghope.org",
           password: "password123",
           role: "volunteer",
-          chapter: "Evergreen Bay Area Chapter"
+          chapter: "Evergreen Bay Area Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
         },
         {
           id: "u-ojasvi",
           name: "Ojasvi Mudda",
           email: "ojasvi@chiraghope.org",
+          username: "ojasvi@chiraghope.org",
           password: "password123",
           role: "volunteer",
-          chapter: "Evergreen Bay Area Chapter"
+          chapter: "Evergreen Bay Area Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
         },
         {
-          id: "u-chapter-admin",
-          name: "Evergreen Chapter Admin",
-          email: "admin@evergreen.org",
+          id: "u-suravi",
+          name: "Suravi",
+          email: "suravi@chiraghope.org",
+          username: "suravi@chiraghope.org",
           password: "password123",
-          role: "chapter_admin",
-          chapter: "Evergreen Bay Area Chapter"
+          role: "volunteer",
+          chapter: "Evergreen Bay Area Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
         },
         {
-          id: "u-nonprofit-admin",
-          name: "Chirag Hope Executive Admin",
-          email: "exec@chiraghope.org",
+          id: "u-hasini",
+          name: "Hasini",
+          email: "hasini@chiraghope.org",
+          username: "hasini@chiraghope.org",
           password: "password123",
-          role: "nonprofit_admin",
-          chapter: "National Office"
+          role: "volunteer",
+          chapter: "Evergreen Bay Area Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
         },
         {
-          id: "u-platform-admin",
-          name: "Smart Funds Platform Super Admin",
-          email: "superadmin@smartfunds.org",
+          id: "u-shreshtha",
+          name: "Shreshtha Mudda",
+          email: "shreshtha@chiraghope.org",
+          username: "shreshtha@chiraghope.org",
           password: "password123",
-          role: "platform_admin",
-          chapter: "Platform Headquarters"
+          role: "volunteer",
+          chapter: "Evergreen Bay Area Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-esha",
+          name: "Esha Shivakumar",
+          email: "esha@chiraghope.org",
+          username: "esha@chiraghope.org",
+          password: "password123",
+          role: "volunteer",
+          chapter: "Evergreen Bay Area Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-pranati",
+          name: "Pranati Prashanth",
+          email: "pranati@chiraghope.org",
+          username: "pranati@chiraghope.org",
+          password: "password123",
+          role: "volunteer",
+          chapter: "Evergreen Bay Area Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-sindu",
+          name: "Sindu Sirigineni",
+          email: "sindu@chiraghope.org",
+          username: "sindu@chiraghope.org",
+          password: "password123",
+          role: "volunteer",
+          chapter: "Evergreen Bay Area Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-samhita",
+          name: "Samhita Mahadevan",
+          email: "samhita@chiraghope.org",
+          username: "samhita@chiraghope.org",
+          password: "password123",
+          role: "volunteer",
+          chapter: "Evergreen Bay Area Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-anh",
+          name: "Anh Tran",
+          email: "anh@chiraghope.org",
+          username: "anh@chiraghope.org",
+          password: "password123",
+          role: "volunteer",
+          chapter: "Evergreen Bay Area Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-kaavya",
+          name: "Kaavya Kethini",
+          email: "kaavya@chiraghope.org",
+          username: "kaavya@chiraghope.org",
+          password: "password123",
+          role: "volunteer",
+          chapter: "Evergreen Bay Area Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
+        },
+        {
+          id: "u-general",
+          name: "General",
+          email: "general@chiraghope.org",
+          username: "general@chiraghope.org",
+          password: "password123",
+          role: "volunteer",
+          chapter: "Evergreen Bay Area Chapter",
+          organization: "Chirag Hope",
+          status: "Active"
         }
       ],
       chapters: [
@@ -393,6 +676,8 @@
       if (storage) {
         // Check v4 first, with backward compatibility for prior versions
         const stored = storage.getItem(STORAGE_KEY) ||
+                       storage.getItem('smart_funds_manager_state_v5') ||
+                       storage.getItem('smart_funds_manager_state_v4') ||
                        storage.getItem('smart_funds_manager_state_v3') ||
                        storage.getItem('smart_funds_manager_state_v2') ||
                        storage.getItem('smart_funds_manager_state_v1');
@@ -417,19 +702,27 @@
               const existing = parsed.volunteers.find(v => v.name.toLowerCase() === iv.name.toLowerCase());
               if (!existing) {
                 parsed.volunteers.push(iv);
-                if (!existing.assignments || existing.assignments.length === 0) {
-                  existing.assignments = iv.assignments || [];
-                }
+              } else if (!existing.assignments || existing.assignments.length === 0) {
+                existing.assignments = iv.assignments || [];
               }
             });
 
-            // Merge users if missing or partial
+            // Merge all 29 baseline users if missing or partial, ensuring all accounts are present
             if (!parsed.users || !Array.isArray(parsed.users) || parsed.users.length === 0) {
               parsed.users = initial.users;
             } else {
               initial.users.forEach(iu => {
-                if (!parsed.users.some(u => u.email.toLowerCase() === iu.email.toLowerCase())) {
+                const existing = parsed.users.find(u => u.email.toLowerCase() === iu.email.toLowerCase() || (u.id && iu.id && u.id === iu.id));
+                if (!existing) {
                   parsed.users.push(iu);
+                } else {
+                  if (!existing.id) existing.id = iu.id;
+                  if (!existing.password) existing.password = iu.password || 'password123';
+                  if (!existing.role) existing.role = iu.role;
+                  if (!existing.chapter) existing.chapter = iu.chapter;
+                  if (!existing.organization) existing.organization = iu.organization;
+                  if (!existing.status) existing.status = 'Active';
+                  if (!existing.username) existing.username = iu.username || existing.email;
                 }
               });
             }
@@ -447,6 +740,16 @@
     return fresh;
   }
 
+  let firestoreSyncTimer = null;
+  function scheduleFirestoreSync(state) {
+    if (typeof window === 'undefined' || !window.SmartFundsDB || !window.SmartFundsDB.enabled) return;
+    if (!state || !state.activeUser) return;
+    if (firestoreSyncTimer) clearTimeout(firestoreSyncTimer);
+    firestoreSyncTimer = setTimeout(() => {
+      window.SmartFundsDB.syncFullStateToFirestore(state).catch(() => {});
+    }, 250);
+  }
+
   function saveState(state) {
     const storage = getStorage();
     if (!storage) return;
@@ -455,6 +758,7 @@
     } catch (e) {
       console.warn("Failed to persist Smart Funds state:", e);
     }
+    scheduleFirestoreSync(state);
   }
 
   // Helper formatting
@@ -473,6 +777,27 @@
     resetToDefault() {
       this.state = getInitialDataset();
       saveState(this.state);
+      if (typeof window !== 'undefined' && window.SmartFundsDB) {
+        window.SmartFundsDB.syncFullStateToFirestore(this.state).catch(() => {});
+      }
+      this.notifySubscribers();
+    },
+
+    applyRemoteState(remote) {
+      if (!remote || typeof remote !== 'object') return;
+      const activeUser = this.state.activeUser;
+      if (remote.organization) this.state.organization = remote.organization;
+      if (Array.isArray(remote.organizations) && remote.organizations.length > 0) this.state.organizations = remote.organizations;
+      if (Array.isArray(remote.users) && remote.users.length > 0) this.state.users = remote.users;
+      if (Array.isArray(remote.chapters) && remote.chapters.length > 0) this.state.chapters = remote.chapters;
+      if (Array.isArray(remote.projects) && remote.projects.length > 0) this.state.projects = remote.projects;
+      if (Array.isArray(remote.volunteers) && remote.volunteers.length > 0) this.state.volunteers = remote.volunteers;
+      if (Array.isArray(remote.transactions)) this.state.transactions = remote.transactions;
+      this.state.activeUser = activeUser;
+      const storage = getStorage();
+      if (storage) {
+        try { storage.setItem(STORAGE_KEY, JSON.stringify(this.state)); } catch (e) {}
+      }
       this.notifySubscribers();
     },
 
@@ -515,7 +840,9 @@
       const idStr = String(identifierOrRole).trim().toLowerCase();
       const users = this.getUsers();
       const matched = users.find(u =>
-        (u.email.toLowerCase() === idStr || u.name.toLowerCase() === idStr) &&
+        (u.email.toLowerCase() === idStr || 
+         (u.username && u.username.toLowerCase() === idStr) || 
+         u.name.toLowerCase() === idStr) &&
         u.password === password
       );
 
@@ -523,16 +850,122 @@
         throw new Error("Invalid email/username or password.");
       }
 
+      if (matched.status === 'Inactive') {
+        throw new Error("This account is inactive. Please contact your administrator to reactivate your access.");
+      }
+
       this.state.activeUser = {
         id: matched.id,
         role: matched.role,
         name: matched.name,
         email: matched.email,
+        username: matched.username || matched.email,
+        organization: matched.organization || (matched.role === 'platform_admin' ? 'Smart Funds Platform' : 'Chirag Hope'),
+        status: matched.status || 'Active',
         chapter: matched.chapter || (matched.role === 'platform_admin' ? 'Platform Headquarters' : 'Evergreen Bay Area Chapter')
       };
       saveState(this.state);
       this.notifySubscribers();
       return { success: true, user: this.state.activeUser };
+    },
+
+    // User & Administrator Management Methods
+    getUsersByScope(adminUser) {
+      const users = this.getUsers();
+      if (!adminUser) return [];
+
+      if (adminUser.role === 'platform_admin') {
+        return [...users];
+      }
+
+      if (adminUser.role === 'nonprofit_admin') {
+        return users.filter(u => u.role !== 'platform_admin');
+      }
+
+      if (adminUser.role === 'chapter_admin') {
+        const adminChap = (adminUser.chapter || '').toLowerCase();
+        return users.filter(u => (u.role === 'volunteer' || u.role === 'chapter_admin') && (u.chapter || '').toLowerCase() === adminChap);
+      }
+
+      return users.filter(u => u.id === adminUser.id || (u.email && u.email.toLowerCase() === (adminUser.email || '').toLowerCase()));
+    },
+
+    updateUser(userId, updates) {
+      if (!userId) throw new Error("User ID is required.");
+      const users = this.getUsers();
+      const user = users.find(u => u.id === userId);
+      if (!user) throw new Error(`User with ID ${userId} not found.`);
+
+      if (updates.name && updates.name.trim()) {
+        user.name = updates.name.trim();
+      }
+
+      if (updates.email && updates.email.trim()) {
+        const cleanEmail = updates.email.trim().toLowerCase();
+        if (cleanEmail !== user.email.toLowerCase() && users.some(u => u.id !== userId && u.email.toLowerCase() === cleanEmail)) {
+          throw new Error("Another account is already registered with this email address.");
+        }
+        user.email = cleanEmail;
+      }
+
+      if (updates.username && updates.username.trim()) {
+        const cleanUsername = updates.username.trim();
+        if (cleanUsername !== user.username && users.some(u => u.id !== userId && (u.username || '').toLowerCase() === cleanUsername.toLowerCase())) {
+          throw new Error("Another account is already using this username.");
+        }
+        user.username = cleanUsername;
+      }
+
+      if (updates.password && updates.password.trim()) {
+        if (updates.password.length < 6) {
+          throw new Error("Password must be at least 6 characters long.");
+        }
+        user.password = updates.password;
+      }
+
+      if (updates.status && ['Active', 'Inactive'].includes(updates.status)) {
+        if (this.state.activeUser && (this.state.activeUser.id === userId || this.state.activeUser.email === user.email) && updates.status === 'Inactive') {
+          throw new Error("Cannot deactivate your own currently active logged-in account.");
+        }
+        user.status = updates.status;
+      }
+
+      if (updates.chapter) {
+        user.chapter = updates.chapter;
+      }
+
+      if (updates.role) {
+        user.role = updates.role;
+      }
+
+      // Sync activeUser if updating self
+      if (this.state.activeUser && (this.state.activeUser.id === userId || this.state.activeUser.email === user.email)) {
+        this.state.activeUser.name = user.name;
+        this.state.activeUser.email = user.email;
+        this.state.activeUser.username = user.username;
+        this.state.activeUser.status = user.status;
+        this.state.activeUser.chapter = user.chapter;
+      }
+
+      saveState(this.state);
+      this.notifySubscribers();
+      return { success: true, user };
+    },
+
+    toggleUserStatus(userId) {
+      if (!userId) throw new Error("User ID is required.");
+      const users = this.getUsers();
+      const user = users.find(u => u.id === userId);
+      if (!user) throw new Error(`User with ID ${userId} not found.`);
+
+      if (this.state.activeUser && (this.state.activeUser.id === userId || this.state.activeUser.email === user.email)) {
+        throw new Error("Cannot deactivate your own currently active logged-in account.");
+      }
+
+      user.status = user.status === 'Active' ? 'Inactive' : 'Active';
+      saveState(this.state);
+      this.notifySubscribers();
+      return { success: true, user, status: user.status };
     },
 
     quickLogin(role, name, chapter) {
@@ -956,8 +1389,8 @@
       return { success: true, project: newProject };
     },
 
-    // 5. Chapter Admin adds a new volunteer
-    addVolunteer(chapterName, volunteerName, email, tabName, initialProjectName, initialTarget) {
+    // 5. Chapter Admin adds a new volunteer with username & password
+    addVolunteer(chapterName, volunteerName, email, tabName, initialProjectName, initialTarget, username, password) {
       if (!volunteerName || !volunteerName.trim()) {
         throw new Error("Volunteer name is required.");
       }
@@ -991,13 +1424,35 @@
       }
 
       this.state.volunteers.push(newVolunteer);
+
+      // Provision volunteer user account in state.users
+      const vUsername = (username && username.trim()) ? username.trim() : (vEmail || volunteerName.toLowerCase().replace(/\s+/g, '.'));
+      const vPass = (password && password.trim()) ? password.trim() : 'password123';
+      const users = this.getUsers();
+      let volUser = users.find(u => u.email.toLowerCase() === vEmail.toLowerCase() || (u.username && u.username.toLowerCase() === vUsername.toLowerCase()));
+      if (!volUser) {
+        volUser = {
+          id: `u-vol-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          name: volunteerName,
+          email: vEmail,
+          username: vUsername,
+          password: vPass,
+          role: 'volunteer',
+          chapter: chapterName,
+          organization: this.state.organization || 'Chirag Hope',
+          status: 'Active',
+          createdAt: new Date().toISOString()
+        };
+        users.push(volUser);
+      }
+
       saveState(this.state);
       this.notifySubscribers();
-      return { success: true, volunteer: newVolunteer };
+      return { success: true, volunteer: newVolunteer, user: volUser };
     },
 
-    // 6. Non-Profit Org Admin creates a new chapter
-    createChapter(chapterName, location, initialTarget) {
+    // 6. Non-Profit Org Admin creates a new chapter with Chapter Administrator credentials
+    createChapter(chapterName, location, initialTarget, adminName, adminUsername, adminPassword) {
       if (!chapterName || !chapterName.trim()) {
         throw new Error("Chapter name is required.");
       }
@@ -1018,13 +1473,41 @@
       };
 
       this.state.chapters.push(newChapter);
+
+      // Provision initial chapter administrator account if credentials supplied
+      let caUser = null;
+      if (adminUsername && adminUsername.trim()) {
+        const cleanUser = adminUsername.trim();
+        const aName = (adminName && adminName.trim()) ? adminName.trim() : `${chapterName} Administrator`;
+        const aPass = (adminPassword && adminPassword.trim()) ? adminPassword.trim() : 'password123';
+        const aEmail = cleanUser.includes('@') ? cleanUser : `${cleanUser}@chiraghope.org`;
+
+        const users = this.getUsers();
+        caUser = users.find(u => u.email.toLowerCase() === aEmail.toLowerCase() || (u.username && u.username.toLowerCase() === cleanUser.toLowerCase()));
+        if (!caUser) {
+          caUser = {
+            id: `u-ca-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            name: aName,
+            email: aEmail,
+            username: cleanUser,
+            password: aPass,
+            role: 'chapter_admin',
+            chapter: chapterName,
+            organization: this.state.organization || 'Chirag Hope',
+            status: 'Active',
+            createdAt: new Date().toISOString()
+          };
+          users.push(caUser);
+        }
+      }
+
       saveState(this.state);
       this.notifySubscribers();
-      return { success: true, chapter: newChapter };
+      return { success: true, chapter: newChapter, adminUser: caUser };
     },
 
-    // 7. Smart Funds Manager Admin creates a new Non-Profit Organization
-    createOrganization(name, ein, location, contactEmail, cause, description) {
+    // 7. Smart Funds Manager Admin creates a new Non-Profit Organization with initial Admin credentials
+    createOrganization(name, ein, location, contactEmail, cause, description, adminName, adminUsername, adminPassword) {
       if (!name || !name.trim()) {
         throw new Error("Non-profit organization name is required.");
       }
@@ -1054,9 +1537,37 @@
       };
 
       this.state.organizations.push(newOrg);
+
+      // Provision initial Non-Profit Administrator account if credentials supplied
+      let npaUser = null;
+      if (adminUsername && adminUsername.trim()) {
+        const cleanUser = adminUsername.trim();
+        const oName = (adminName && adminName.trim()) ? adminName.trim() : `${name} Executive Admin`;
+        const oPass = (adminPassword && adminPassword.trim()) ? adminPassword.trim() : 'password123';
+        const oEmail = cleanUser.includes('@') ? cleanUser : `${cleanUser}@${name.toLowerCase().replace(/[^a-z0-9]/g, '')}.org`;
+
+        const users = this.getUsers();
+        npaUser = users.find(u => u.email.toLowerCase() === oEmail.toLowerCase() || (u.username && u.username.toLowerCase() === cleanUser.toLowerCase()));
+        if (!npaUser) {
+          npaUser = {
+            id: `u-npa-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            name: oName,
+            email: oEmail,
+            username: cleanUser,
+            password: oPass,
+            role: 'nonprofit_admin',
+            chapter: 'National Office',
+            organization: name,
+            status: 'Active',
+            createdAt: new Date().toISOString()
+          };
+          users.push(npaUser);
+        }
+      }
+
       saveState(this.state);
       this.notifySubscribers();
-      return { success: true, organization: newOrg };
+      return { success: true, organization: newOrg, adminUser: npaUser };
     },
 
     getOrganizationsSummary() {
