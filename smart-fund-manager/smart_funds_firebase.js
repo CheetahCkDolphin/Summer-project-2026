@@ -23,6 +23,7 @@
   };
 
   const SDK_VERSION = "11.0.2";
+  const SF_APP_NAME = "smart-funds-manager";
   let servicesPromise = null;
 
   function slugify(text) {
@@ -38,8 +39,14 @@
           import(`https://www.gstatic.com/firebasejs/${SDK_VERSION}/firebase-auth.js`),
           import(`https://www.gstatic.com/firebasejs/${SDK_VERSION}/firebase-firestore.js`)
         ]);
-        const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
+        // Use a dedicated named Firebase app + in-memory auth persistence so
+        // signing out of Smart Funds Manager NEVER signs out of Explore More.
+        const existingApp = appMod.getApps().find(a => a.name === SF_APP_NAME);
+        const app = existingApp || appMod.initializeApp(FIREBASE_CONFIG, SF_APP_NAME);
         const auth = authMod.getAuth(app);
+        try {
+          await authMod.setPersistence(auth, authMod.inMemoryPersistence);
+        } catch (e) {}
         const db = fsMod.getFirestore(app);
         return { app, auth, db, authMod, fsMod };
       })().catch(err => {
