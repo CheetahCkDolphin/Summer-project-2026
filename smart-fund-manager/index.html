@@ -1779,10 +1779,13 @@
 
         if (window.SmartFundsDB && loginEmail.includes('@')) {
           try {
-            await window.SmartFundsDB.signInWithFirebase(loginEmail, password);
+            const fbUser = await window.SmartFundsDB.signInWithFirebase(loginEmail, password);
             const remote = await window.SmartFundsDB.loadAllFromFirestore();
             if (remote) SmartFunds.applyRemoteState(remote);
-            const matched = SmartFunds.getUsers().find(u => (u.email || '').toLowerCase() === loginEmail.toLowerCase());
+            const matched = SmartFunds.getUsers().find(u =>
+              (fbUser && u.authUid && u.authUid === fbUser.uid) ||
+              (u.email || '').toLowerCase() === loginEmail.toLowerCase()
+            );
             if (matched) {
               if (matched.status === 'Inactive') {
                 await window.SmartFundsDB.signOutFirebase();
@@ -1797,6 +1800,7 @@
                 );
                 return;
               }
+              this.selectedVolunteer = 'all';
               SmartFunds.state.activeUser = {
                 id: matched.id,
                 role: matched.role,
@@ -1807,6 +1811,7 @@
                 status: matched.status || 'Active',
                 chapter: matched.chapter || (matched.role === 'platform_admin' ? 'Platform Headquarters' : 'Evergreen Bay Area Chapter')
               };
+              SmartFunds.saveState();
               SmartFunds.notifySubscribers();
               this.render();
               return;
@@ -2582,10 +2587,7 @@
       },
 
       inspectChapter(chapterName) {
-        if (SmartFunds.state.activeUser) {
-          SmartFunds.state.activeUser.chapter = chapterName;
-        }
-        this.switchView('chapter-admin-view');
+        this.selectedVolunteer = 'all';
         this.renderChapterAdmin(chapterName);
       },
 

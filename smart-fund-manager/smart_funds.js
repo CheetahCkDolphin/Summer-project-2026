@@ -797,6 +797,25 @@
       if (Array.isArray(remote.volunteers) && remote.volunteers.length > 0) this.state.volunteers = remote.volunteers;
       if (Array.isArray(remote.transactions)) this.state.transactions = remote.transactions;
       this.state.activeUser = activeUser;
+      // Always refresh activeUser fields (including chapter) from authoritative Firestore sf_users
+      if (this.state.activeUser && Array.isArray(this.state.users)) {
+        const freshMatch = this.state.users.find(u =>
+          (this.state.activeUser.id && u.id === this.state.activeUser.id) ||
+          (this.state.activeUser.email && u.email && u.email.toLowerCase() === this.state.activeUser.email.toLowerCase())
+        );
+        if (freshMatch) {
+          this.state.activeUser = {
+            id: freshMatch.id,
+            role: freshMatch.role,
+            name: freshMatch.name,
+            email: freshMatch.email,
+            username: freshMatch.username || freshMatch.email,
+            organization: freshMatch.organization || (freshMatch.role === 'platform_admin' ? 'Smart Funds Platform' : 'Chirag Hope'),
+            status: freshMatch.status || 'Active',
+            chapter: freshMatch.chapter || (freshMatch.role === 'platform_admin' ? 'Platform Headquarters' : 'Evergreen Bay Area Chapter')
+          };
+        }
+      }
       const storage = getStorage();
       if (storage) {
         try { storage.setItem(STORAGE_KEY, JSON.stringify(this.state)); } catch (e) {}
