@@ -1612,7 +1612,7 @@ body {
             </div>
             <div>
               <span style="color: var(--text-secondary); display: block; font-size: 0.78rem;">Current Password:</span>
-              <code id="vol-profile-password" style="color: var(--info); font-weight: 700; background: rgba(56, 189, 248, 0.1); padding: 0.15rem 0.45rem; border-radius: 4px;">password123</code>
+              <code id="vol-profile-password" style="color: var(--info); font-weight: 600; background: rgba(56, 189, 248, 0.1); padding: 0.15rem 0.45rem; border-radius: 4px;">🔒 Secured in Firebase Auth</code>
             </div>
             <div>
               <span style="color: var(--text-secondary); display: block; font-size: 0.78rem;">Account Status:</span>
@@ -2780,7 +2780,7 @@ body {
           <div class="sf-form-group" style="background: rgba(56, 189, 248, 0.08); padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid rgba(56, 189, 248, 0.2);">
             <div style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.25rem;">Current Password:</div>
             <div style="display: flex; align-items: center; justify-content: space-between;">
-              <code id="mu-current-password-display" style="font-size: 0.95rem; font-weight: 700; color: var(--info);">password123</code>
+              <code id="mu-current-password-display" style="font-size: 0.85rem; font-weight: 600; color: var(--info);">🔒 Secured in Firebase Auth</code>
               <span class="sf-badge sf-badge-info" style="font-size: 0.7rem;">Active Credentials</span>
             </div>
           </div>
@@ -3812,7 +3812,6 @@ body {
                   parsed.users.push(iu);
                 } else {
                   if (!existing.id) existing.id = iu.id;
-                  if (!existing.password) existing.password = iu.password || 'password123';
                   if (!existing.role) existing.role = iu.role;
                   if (!existing.chapter) existing.chapter = iu.chapter;
                   if (!existing.organization) existing.organization = iu.organization;
@@ -5098,6 +5097,20 @@ body {
 
       activePortalSubTabs: { volunteer: 'ops', ca: 'ops', np: 'ops', pa: 'ops' },
 
+      async refreshFromFirebase() {
+        if (!window.SmartFundsDB) return false;
+        try {
+          const remote = await window.SmartFundsDB.loadAllFromFirestore();
+          if (remote) {
+            SmartFunds.applyRemoteState(remote);
+            return true;
+          }
+        } catch (err) {
+          console.warn("Firebase refresh notice:", err);
+        }
+        return false;
+      },
+
       switchPortalSubTab(portal, tabKey) {
         this.activePortalSubTabs[portal] = tabKey;
         const btnOps = document.getElementById(`${portal}-tab-btn-ops`);
@@ -5110,28 +5123,31 @@ body {
         if (panelOps) panelOps.style.display = (tabKey === 'ops') ? 'block' : 'none';
         if (panelUsers) panelUsers.style.display = (tabKey === 'users') ? 'block' : 'none';
 
-        if (tabKey === 'users') {
-          if (portal === 'ca') {
-            const activeChapter = (SmartFunds.state.activeUser && SmartFunds.state.activeUser.chapter) ||
-                                  (document.getElementById('ca-chapter-select') ? document.getElementById('ca-chapter-select').value : 'Evergreen Bay Area Chapter');
-            this.renderChapterUsers(activeChapter);
-          } else if (portal === 'np') {
-            this.renderNonprofitUsers();
-          } else if (portal === 'pa') {
-            const filterEl = document.getElementById('pa-user-role-filter');
-            this.filterPlatformUsers(filterEl ? filterEl.value : 'all');
+        // Always pull fresh data from Cloud Firestore when switching tabs
+        this.refreshFromFirebase().finally(() => {
+          if (tabKey === 'users') {
+            if (portal === 'ca') {
+              const activeChapter = (SmartFunds.state.activeUser && SmartFunds.state.activeUser.chapter) ||
+                                    (document.getElementById('ca-chapter-select') ? document.getElementById('ca-chapter-select').value : 'Evergreen Bay Area Chapter');
+              this.renderChapterUsers(activeChapter);
+            } else if (portal === 'np') {
+              this.renderNonprofitUsers();
+            } else if (portal === 'pa') {
+              const filterEl = document.getElementById('pa-user-role-filter');
+              this.filterPlatformUsers(filterEl ? filterEl.value : 'all');
+            }
+          } else if (tabKey === 'ops') {
+            if (portal === 'ca') {
+              const activeChapter = (SmartFunds.state.activeUser && SmartFunds.state.activeUser.chapter) ||
+                                    (document.getElementById('ca-chapter-select') ? document.getElementById('ca-chapter-select').value : 'Evergreen Bay Area Chapter');
+              this.renderChapterAdmin(activeChapter);
+            } else if (portal === 'np') {
+              this.renderNonprofitAdmin();
+            } else if (portal === 'pa') {
+              this.renderPlatformAdmin();
+            }
           }
-        } else if (tabKey === 'ops') {
-          if (portal === 'ca') {
-            const activeChapter = (SmartFunds.state.activeUser && SmartFunds.state.activeUser.chapter) ||
-                                  (document.getElementById('ca-chapter-select') ? document.getElementById('ca-chapter-select').value : 'Evergreen Bay Area Chapter');
-            this.renderChapterAdmin(activeChapter);
-          } else if (portal === 'np') {
-            this.renderNonprofitAdmin();
-          } else if (portal === 'pa') {
-            this.renderPlatformAdmin();
-          }
-        }
+        });
       },
 
       render() {
@@ -5193,7 +5209,7 @@ body {
         if (profileName) profileName.textContent = uFull.name || user.name;
         if (profileUsername) profileUsername.textContent = uFull.username || user.username || user.email;
         if (profileEmail) profileEmail.textContent = uFull.email || user.email;
-        if (profilePwd) profilePwd.textContent = uFull.password || user.password || 'password123';
+        if (profilePwd) profilePwd.textContent = '🔒 Secured in Firebase Auth';
         if (profileStatus) {
           const st = uFull.status || user.status || 'Active';
           profileStatus.textContent = st;
@@ -6101,7 +6117,7 @@ body {
             </td>
             <td><code>${u.username || u.email}</code></td>
             <td>${u.email}</td>
-            <td><code class="sf-password-badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 700; font-family: monospace;">${u.password || 'password123'}</code></td>
+            <td><span class="sf-password-badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 600; font-size: 0.78rem;">🔒 Firebase Auth</span></td>
             <td>${u.chapter || '-'}</td>
             <td>
               <span class="sf-status-badge ${isInactive ? 'inactive' : 'active'}">
@@ -6163,7 +6179,7 @@ body {
             <td><strong>${u.name}</strong> ${isSelf ? '<span class="sf-badge sf-badge-info" style="font-size: 0.65rem;">You</span>' : ''}</td>
             <td><code>${u.username || u.email}</code></td>
             <td>${u.email}</td>
-            <td><code class="sf-password-badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 700; font-family: monospace;">${u.password || 'password123'}</code></td>
+            <td><span class="sf-password-badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 600; font-size: 0.78rem;">🔒 Firebase Auth</span></td>
             <td><span class="${roleBadgeClass}">${roleLabel}</span></td>
             <td>${u.chapter || u.organization || 'Chirag Hope'}</td>
             <td>
@@ -6224,7 +6240,7 @@ body {
             <td><strong>${u.name}</strong> ${isSelf ? '<span class="sf-badge sf-badge-primary" style="font-size: 0.65rem;">You</span>' : ''}</td>
             <td><code>${u.username || u.email}</code></td>
             <td>${u.email}</td>
-            <td><code class="sf-password-badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 700; font-family: monospace;">${u.password || 'password123'}</code></td>
+            <td><span class="sf-password-badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 600; font-size: 0.78rem;">🔒 Firebase Auth</span></td>
             <td><span class="${roleBadgeClass}">${roleLabel}</span></td>
             <td>${u.organization || 'Chirag Hope'}</td>
             <td>${u.chapter || '-'}</td>
@@ -6266,7 +6282,7 @@ body {
         document.getElementById('mu-username').value = u.username || u.email;
         document.getElementById('mu-email').value = u.email;
         const pwdDisplay = document.getElementById('mu-current-password-display');
-        if (pwdDisplay) pwdDisplay.textContent = u.password || 'password123';
+        if (pwdDisplay) pwdDisplay.textContent = '🔒 Secured in Firebase Auth';
         document.getElementById('mu-password').value = '';
 
         // Populate chapters
@@ -6417,6 +6433,7 @@ body {
           }
 
           this.closeModals();
+          await this.refreshFromFirebase();
           alert("Success: Your password and account details have been updated in Firebase!");
           this.render();
           this.renderPlatformUsers();
@@ -6512,6 +6529,7 @@ body {
           }
 
           this.closeModals();
+          await this.refreshFromFirebase();
           alert(`Success: Account details saved to Firebase for "${name}"!${passwordNote}`);
           this.render();
           // Explicitly refresh all user management panels
@@ -6535,6 +6553,7 @@ body {
               throw new Error("Could not save status change to Firebase Firestore.");
             }
           }
+          await this.refreshFromFirebase();
           alert(`Account for "${updatedUser.name}" is now ${updatedUser.status} in Firebase.`);
           this.render();
           this.renderPlatformUsers();

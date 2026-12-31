@@ -717,7 +717,6 @@
                   parsed.users.push(iu);
                 } else {
                   if (!existing.id) existing.id = iu.id;
-                  if (!existing.password) existing.password = iu.password || 'password123';
                   if (!existing.role) existing.role = iu.role;
                   if (!existing.chapter) existing.chapter = iu.chapter;
                   if (!existing.organization) existing.organization = iu.organization;
