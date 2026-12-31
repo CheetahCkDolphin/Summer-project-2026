@@ -143,22 +143,30 @@
     },
 
     async saveCollectionDoc(collectionName, docId, payload) {
-      try {
-        const { auth, db, fsMod } = await getServices();
-        if (!auth.currentUser) return false;
-        const clean = Object.assign({}, payload, {
-          updatedAt: new Date().toISOString()
-        });
-        if (collectionName === 'sf_users') {
-          delete clean.password;
-          delete clean.password_hash;
-        }
-        await fsMod.setDoc(fsMod.doc(db, collectionName, docId), clean, { merge: true });
-        return true;
-      } catch (err) {
-        console.warn(`Firestore write notice (${collectionName}/${docId}):`, err);
-        return false;
+      const { auth, db, fsMod } = await getServices();
+      if (!auth.currentUser) {
+        throw new Error('Not signed in to Firebase. Please sign out and sign back in.');
       }
+      const allowedUserKeys = [
+        'id', 'authUid', 'name', 'email', 'username', 'role',
+        'chapter', 'organization', 'status', 'createdAt', 'updatedAt'
+      ];
+      let clean = Object.assign({}, payload, {
+        updatedAt: new Date().toISOString()
+      });
+      if (collectionName === 'sf_users') {
+        const sanitized = {};
+        allowedUserKeys.forEach(k => {
+          if (clean[k] !== undefined && clean[k] !== null) {
+            sanitized[k] = clean[k];
+          }
+        });
+        sanitized.id = String(sanitized.id || docId);
+        sanitized.updatedAt = new Date().toISOString();
+        clean = sanitized;
+      }
+      await fsMod.setDoc(fsMod.doc(db, collectionName, docId), clean, { merge: true });
+      return true;
     },
 
     async syncFullStateToFirestore(state) {
@@ -168,11 +176,22 @@
         const now = new Date().toISOString();
         const batchWrites = [];
 
+        const allowedUserKeys = [
+          'id', 'authUid', 'name', 'email', 'username', 'role',
+          'chapter', 'organization', 'status', 'createdAt', 'updatedAt'
+        ];
         const queue = (col, id, data) => {
-          const clean = Object.assign({}, data, { id, updatedAt: now });
+          let clean = Object.assign({}, data, { id, updatedAt: now });
           if (col === 'sf_users') {
-            delete clean.password;
-            delete clean.password_hash;
+            const sanitized = {};
+            allowedUserKeys.forEach(k => {
+              if (clean[k] !== undefined && clean[k] !== null) {
+                sanitized[k] = clean[k];
+              }
+            });
+            sanitized.id = String(id);
+            sanitized.updatedAt = now;
+            clean = sanitized;
           }
           batchWrites.push(fsMod.setDoc(fsMod.doc(db, col, id), clean, { merge: true }));
         };

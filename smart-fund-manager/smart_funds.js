@@ -933,7 +933,7 @@
         user.status = updates.status;
       }
 
-      if (updates.chapter) {
+      if (updates.chapter !== undefined) {
         user.chapter = updates.chapter;
       }
 
