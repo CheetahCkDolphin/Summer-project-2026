@@ -1656,21 +1656,9 @@ body {
               Add Volunteer
             </button>
             <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <label for="ca-chapter-select" style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Chapter:</label>
-              <select id="ca-chapter-select" class="sf-form-control" style="width: auto;" onchange="app.switchChapter(this.value)">
-                <option value="Evergreen Bay Area Chapter" selected>Evergreen Bay Area Chapter</option>
-                <option value="Washington D.C Chapter">Washington D.C Chapter</option>
-                <option value="Orange County Chapter">Orange County Chapter</option>
-                <option value="Fremont Chapter">Fremont Chapter</option>
-                <option value="San Jose Chapter">San Jose Chapter</option>
-                <option value="Sunnyvale Chapter">Sunnyvale Chapter</option>
-                <option value="Cupertino Chapter">Cupertino Chapter</option>
-                <option value="Frisco Chapter">Frisco Chapter</option>
-                <option value="Michigan Chapter">Michigan Chapter</option>
-                <option value="New Jersey Chapter">New Jersey Chapter</option>
-                <option value="Seattle Chapter">Seattle Chapter</option>
-                <option value="Virginia Chapter">Virginia Chapter</option>
-              </select>
+              <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Chapter:</span>
+              <span id="ca-chapter-badge" style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.25); padding: 0.35rem 0.7rem; border-radius: var(--radius-sm);">Evergreen Bay Area Chapter</span>
+              <input type="hidden" id="ca-chapter-select" value="Evergreen Bay Area Chapter">
             </div>
             <div style="display: flex; align-items: center; gap: 0.5rem;">
               <label for="ca-volunteer-select" style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Choose Volunteer:</label>
@@ -5051,8 +5039,15 @@ body {
       targetVolunteerForDonation: null,
 
       switchChapter(chapterName) {
-        if (SmartFunds.state.activeUser) {
-          SmartFunds.state.activeUser.chapter = chapterName;
+        const activeUser = SmartFunds.getActiveUser();
+        if (activeUser && activeUser.role === 'chapter_admin') {
+          // Chapter Admins are strictly locked to their own assigned chapter
+          this.selectedVolunteer = 'all';
+          this.renderChapterAdmin(activeUser.chapter);
+          return;
+        }
+        if (activeUser) {
+          activeUser.chapter = chapterName;
         }
         this.selectedVolunteer = 'all';
         this.render();
@@ -5310,8 +5305,15 @@ body {
 
       // --- CHAPTER ADMIN RENDER ---
       renderChapterAdmin(chapterName) {
+        const activeUser = SmartFunds.getActiveUser();
+        if (activeUser && activeUser.role === 'chapter_admin' && activeUser.chapter) {
+          chapterName = activeUser.chapter;
+        }
         document.getElementById('ca-chapter-title').textContent = chapterName;
-        document.getElementById('ca-chapter-select').value = chapterName;
+        const caSelectEl = document.getElementById('ca-chapter-select');
+        if (caSelectEl) caSelectEl.value = chapterName;
+        const caBadgeEl = document.getElementById('ca-chapter-badge');
+        if (caBadgeEl) caBadgeEl.textContent = chapterName;
         const rosterTitleEl = document.getElementById('ca-roster-chapter-title');
         if (rosterTitleEl) {
           rosterTitleEl.textContent = chapterName;
@@ -5837,7 +5839,7 @@ body {
       },
 
       refreshChapterDropdowns() {
-        const chapterSelectIds = ['ca-chapter-select', 'login-chapter', 'cp-chapter', 'av-chapter'];
+        const chapterSelectIds = ['login-chapter', 'cp-chapter', 'av-chapter'];
         chapterSelectIds.forEach(id => {
           const el = document.getElementById(id);
           if (el) {
@@ -6098,6 +6100,10 @@ body {
         tbody.innerHTML = '';
 
         const activeUser = SmartFunds.getActiveUser();
+        if (activeUser && activeUser.role === 'chapter_admin' && activeUser.chapter) {
+          chapterName = activeUser.chapter;
+        }
+
         const users = SmartFunds.getUsers().filter(u =>
           (u.role === 'volunteer' || u.role === 'chapter_admin') && 
           (u.chapter || '').toLowerCase() === (chapterName || '').toLowerCase()
