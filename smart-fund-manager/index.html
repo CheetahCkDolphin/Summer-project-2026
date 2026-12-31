@@ -119,6 +119,12 @@
             </div>
           </div>
 
+          <div style="display: flex; justify-content: flex-end; margin-top: 0.35rem;">
+            <button type="button" onclick="app.handleForgotPassword()" style="background: none; border: none; color: var(--info); font-size: 0.8rem; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 0;">
+              Forgot password?
+            </button>
+          </div>
+
           <button type="submit" class="sf-btn sf-btn-primary" style="width: 100%; margin-top: 0.75rem; font-weight: 700; padding: 0.75rem;">
             Sign In to Dashboard
           </button>
@@ -1556,22 +1562,17 @@
             </select>
           </div>
 
-          <div class="sf-form-group" style="background: rgba(56, 189, 248, 0.08); padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid rgba(56, 189, 248, 0.2);">
-            <div style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.25rem;">Current Password:</div>
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <code id="mu-current-password-display" style="font-size: 0.85rem; font-weight: 600; color: var(--info);">🔒 Secured in Firebase Auth</code>
-              <span class="sf-badge sf-badge-info" style="font-size: 0.7rem;">Active Credentials</span>
+          <div class="sf-form-group" style="background: rgba(56, 189, 248, 0.08); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid rgba(56, 189, 248, 0.25);">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.45rem;">
+              <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-primary);">Password Reset (Firebase Auth)</span>
+              <span class="sf-badge sf-badge-info" style="font-size: 0.7rem;">Email Link</span>
             </div>
-          </div>
-
-          <div class="sf-form-group">
-            <label class="sf-form-label" for="mu-password">Reset / Change Password (Leave blank to keep unchanged)</label>
-            <div class="sf-password-wrapper">
-              <input type="password" id="mu-password" class="sf-form-control" placeholder="Min 6 characters if changing" autocomplete="new-password">
-              <button type="button" class="sf-password-toggle" onclick="app.togglePasswordVisibility('mu-password')" aria-label="Toggle password visibility">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              </button>
+            <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.4; margin-bottom: 0.65rem;">
+              Passwords are stored securely in Firebase Auth. Send a password reset email so the user can choose a new password, or update it directly in <strong>Firebase Console &rarr; Authentication &rarr; Users</strong>.
             </div>
+            <button type="button" id="mu-send-reset-btn" class="sf-btn sf-btn-outline sf-btn-sm" onclick="app.handleAdminSendResetEmail()" style="width: 100%;">
+              Send Password Reset Email
+            </button>
           </div>
 
           <div class="sf-form-group" id="mu-status-group">
@@ -3166,7 +3167,8 @@
         document.getElementById('mu-email').value = u.email;
         const pwdDisplay = document.getElementById('mu-current-password-display');
         if (pwdDisplay) pwdDisplay.textContent = '🔒 Secured in Firebase Auth';
-        document.getElementById('mu-password').value = '';
+        const pwdInput = document.getElementById('mu-password');
+        if (pwdInput) pwdInput.value = '';
 
         // Populate chapters
         const chapSelect = document.getElementById('mu-chapter');
@@ -3329,6 +3331,55 @@
         }
       },
 
+      async handleForgotPassword() {
+        this.hideAuthAlert();
+        const identifier = (document.getElementById('signin-email').value || '').trim();
+        let email = identifier;
+        if (identifier && !identifier.includes('@')) {
+          const match = SmartFunds.getUsers().find(u =>
+            (u.username && u.username.toLowerCase() === identifier.toLowerCase()) ||
+            (u.name && u.name.toLowerCase() === identifier.toLowerCase())
+          );
+          if (match && match.email) email = match.email;
+        }
+        if (!email || !email.includes('@')) {
+          this.showAuthAlert('Enter your email address in the Email box above, then click "Forgot password?".', 'error');
+          return;
+        }
+        try {
+          if (!window.SmartFundsDB) throw new Error('Firebase Auth is not available.');
+          await window.SmartFundsDB.sendResetEmail(email);
+          this.showAuthAlert(`Password reset email sent to ${email}. Open the link in your inbox (check spam) to set a new password, then sign in here.`, 'success');
+        } catch (err) {
+          this.showAuthAlert(err.message || 'Could not send password reset email.', 'error');
+        }
+      },
+
+      async handleAdminSendResetEmail() {
+        const email = (document.getElementById('mu-email').value || '').trim().toLowerCase();
+        const alertEl = document.getElementById('mu-alert');
+        const showMsg = (msg, type) => {
+          if (alertEl) {
+            alertEl.textContent = msg;
+            alertEl.className = `sf-auth-alert ${type}`;
+            alertEl.style.display = "block";
+          } else {
+            alert(msg);
+          }
+        };
+        if (!email || !email.includes('@')) {
+          showMsg("Enter a valid email address before sending a reset email.", "error");
+          return;
+        }
+        try {
+          if (!window.SmartFundsDB) throw new Error('Firebase Auth is not available.');
+          await window.SmartFundsDB.sendResetEmail(email);
+          showMsg(`Password reset email sent to ${email}. Once the user sets a new password via that link, they can sign in with it immediately.`, "success");
+        } catch (err) {
+          showMsg(err.message || "Could not send password reset email.", "error");
+        }
+      },
+
       async handleSaveUser(e) {
         e.preventDefault();
         const userId = document.getElementById('mu-user-id').value;
@@ -3336,7 +3387,6 @@
         const username = document.getElementById('mu-username').value.trim();
         const email = document.getElementById('mu-email').value.trim();
         const chapter = document.getElementById('mu-chapter').value;
-        const password = document.getElementById('mu-password').value;
         const status = document.getElementById('mu-status').value;
 
         const alertEl = document.getElementById('mu-alert');
@@ -3350,15 +3400,7 @@
           }
         };
 
-        if (password && password.length < 6) {
-          showError("Password must be at least 6 characters long.");
-          return;
-        }
-
         const updates = { name, username, email, chapter };
-        if (password) {
-          updates.password = password;
-        }
 
         const activeUser = SmartFunds.getActiveUser();
         const isSelf = activeUser && (activeUser.id === userId || (activeUser.email && activeUser.email.toLowerCase() === email.toLowerCase()));
@@ -3370,33 +3412,13 @@
           const res = SmartFunds.updateUser(userId, updates);
           const updatedUser = (res && res.user) ? res.user : res;
 
-          let passwordNote = "";
           if (window.SmartFundsDB && updatedUser) {
-            // Directly await Firestore write so changes persist immediately
             const saved = await window.SmartFundsDB.saveCollectionDoc('sf_users', updatedUser.id || userId, updatedUser);
             if (!saved) {
               throw new Error("Could not save changes to Firebase Firestore. Please check your connection and sign-in status.");
             }
-            if (password) {
-              if (isSelf) {
-                try {
-                  await window.SmartFundsDB.updateCurrentUserPassword(password);
-                  passwordNote = " Your Firebase login password was also updated.";
-                } catch (pwErr) {
-                  passwordNote = " Profile saved, but updating your password requires re-signing in first (or using Change Password).";
-                }
-              } else {
-                try {
-                  await window.SmartFundsDB.sendResetEmail(updatedUser.email);
-                  passwordNote = ` Profile saved. A password reset email was sent to ${updatedUser.email} so they can set their new Firebase password.`;
-                } catch (rstErr) {
-                  passwordNote = ` Profile saved. To change another user's Firebase Auth password directly, use Firebase Console → Authentication → Users.`;
-                }
-              }
-            }
           }
 
-          // If editing oneself, update activeUser session cleanly
           if (isSelf && SmartFunds.state.activeUser && updatedUser) {
             SmartFunds.state.activeUser = {
               ...SmartFunds.state.activeUser,
@@ -3413,9 +3435,8 @@
 
           this.closeModals();
           await this.refreshFromFirebase();
-          alert(`Success: Account details saved to Firebase for "${name}"!${passwordNote}`);
+          alert(`Profile saved to Firebase for "${name}".`);
           this.render();
-          // Explicitly refresh all user management panels
           this.renderPlatformUsers();
           this.renderNonprofitUsers();
           const activeChapter = (SmartFunds.state.activeUser && SmartFunds.state.activeUser.chapter) ||
